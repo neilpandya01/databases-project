@@ -1,4 +1,4 @@
-# Relational ERD — Draft 1
+# Relational ERD
 
 ```mermaid
 erDiagram
