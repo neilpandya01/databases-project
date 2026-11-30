@@ -26,6 +26,7 @@ erDiagram
     ORDERS ||--o{ SHIPMENTS : "fulfilled by"
 
     ORDERS ||--o{ RETURNS : "may have"
+    RETURN_SHIPPING_OPTIONS ||--o{ RETURNS : "chosen for"
     RETURNS ||--|{ RETURN_ITEMS : "contains"
     ORDER_ITEMS ||--o{ RETURN_ITEMS : "returned as"
     PRODUCT_VARIANTS |o--o{ RETURN_ITEMS : "exchange for"
@@ -36,6 +37,7 @@ erDiagram
     USERS {
         BIGINT user_id PK
         VARCHAR(255) email UK
+        VARCHAR(20) phone UK
         VARCHAR(255) password_hash
         VARCHAR(100) first_name
         VARCHAR(100) last_name
@@ -49,12 +51,12 @@ erDiagram
         VARCHAR(100) city
         VARCHAR(100) state
         VARCHAR(20) postal_code
-        CHAR(2) country_code
+        VARCHAR(100) country
     }
 
     USER_ADDRESSES {
-        BIGINT user_address_id PK
-        BIGINT user_id FK "UK with address_id"
+        BIGINT user_address_id PK "UK with user_id"
+        BIGINT user_id FK "UK with address_id and UK with user_address_id"
         BIGINT address_id FK "UK with user_id"
         BOOLEAN is_default
     }
@@ -66,9 +68,11 @@ erDiagram
         VARCHAR(50) provider
         VARCHAR(255) provider_token
         CHAR(4) last4
-        VARCHAR(50) brand
-        TINYINT exp_month
-        SMALLINT exp_year
+        VARCHAR(50) brand_or_institution "card network or bank name"
+        TINYINT exp_month "required for cards, NULL for bank_account"
+        SMALLINT exp_year "required for cards, NULL for bank_account"
+        BOOLEAN is_default "one per user"
+        BOOLEAN is_active "FALSE = retired"
         DATETIME created_at
     }
 
@@ -84,7 +88,6 @@ erDiagram
         VARCHAR(255) name
         TEXT description
         VARCHAR(100) brand
-        BOOLEAN is_active
         DATETIME created_at
     }
 
@@ -107,18 +110,16 @@ erDiagram
         BIGINT user_id FK
         ENUM status "active, converted, abandoned"
         VARCHAR(20) last_device_type "laptop, tablet, phone"
-        VARCHAR(64) last_session_id
         DATETIME created_at
         DATETIME updated_at
     }
 
     CART_ITEMS {
-        BIGINT cart_variant_id PK
+        BIGINT cart_item_id PK
         BIGINT cart_id FK "UK with variant_id"
         BIGINT variant_id FK "UK with cart_id"
         INT quantity
         DECIMAL unit_price
-        DATETIME added_at
     }
 
     SHIPPING_OPTIONS {
@@ -133,9 +134,9 @@ erDiagram
         BIGINT order_id PK "UK with user_id"
         BIGINT user_id FK
         BIGINT cart_id FK "UK"
-        BIGINT user_address_id FK
+        BIGINT user_address_id FK "FK with user_id"
         INT shipping_option_id FK
-        ENUM status "pending, paid, shipped, delivered, cancelled"
+        ENUM status "pending, paid, label_created, in_transit, delivered, cancelled"
         DECIMAL subtotal
         DECIMAL tax_amount
         DECIMAL shipping_fee
@@ -150,7 +151,6 @@ erDiagram
         BIGINT variant_id FK
         INT quantity
         DECIMAL unit_price
-        INT returned_quantity
     }
 
     PAYMENTS {
@@ -160,7 +160,6 @@ erDiagram
         BIGINT payment_method_id FK
         ENUM status "authorized, captured, failed"
         DECIMAL amount
-        DECIMAL refunded_amount
         VARCHAR(100) provider_txn_id UK
         DATETIME created_at
     }
@@ -182,14 +181,22 @@ erDiagram
         BIGINT order_id FK
         VARCHAR(50) carrier
         VARCHAR(100) tracking_number
-        ENUM status "label_created, in_transit, delivered"
         DATETIME shipped_at
         DATETIME delivered_at
+    }
+
+    RETURN_SHIPPING_OPTIONS {
+        INT return_shipping_option_id PK
+        VARCHAR(50) name UK
+        DECIMAL fee
+        TINYINT est_days_min
+        TINYINT est_days_max
     }
 
     RETURNS {
         BIGINT return_id PK
         BIGINT order_id FK "UK with return_id"
+        INT return_shipping_option_id FK
         ENUM status "requested, label_issued, in_transit, received, completed, rejected"
         VARCHAR(50) return_carrier
         VARCHAR(100) return_tracking_number
@@ -218,5 +225,10 @@ erDiagram
 - **Inventory** is per variant (`quantity_on_hand`, `quantity_reserved`).
 - **Carts**: at most one `active` cart per user. Every order comes from exactly one cart.
 - **Addresses**: many-to-many with users through `user_addresses`. `is_default` is per user.
-- **Payments** store only a provider token, `last4`, `brand` and expiry. `refunds` is a separate ledger, one row per refund event.
+- **Payments** store only a provider token, `last4`, `brand_or_institution` and expiry (expiry required for cards, NULL for bank accounts). Saved methods are retired with `is_active`, and at most one is `is_default` per user. `refunds` is a separate ledger, one row per refund event; total refunded per payment is `SUM(refunds.amount)`.
 - **Returns** are per order item (`return_items`). `return_items.order_id` is denormalized so composite FKs keep a return inside its own order.
+- **Order status** carries the fulfillment stages (`label_created`, `in_transit`, `delivered`). `shipments` keeps carrier, tracking number and `shipped_at`/`delivered_at` only.
+- **Active flags**: only `product_variants` has `is_active`; products are active if any variant is.
+- **Addresses** are treated as immutable: editing an address creates a new `addresses` row, so past orders keep the address they shipped to. `orders` uses a composite FK `(user_address_id, user_id)`, so an order can only ship to one of its own user's addresses.
+- **Return shipping** options (`return_shipping_options`) are separate from outbound `shipping_options`: they are chosen when a return is requested and carry a customer fee.
+- **Triggers** (in the DDL) enforce two rules CHECKs cannot: returned units per order item never exceed units purchased (rejected returns excluded), and non-failed refunds per payment never exceed the payment amount. Each trigger locks the parent row so concurrent writes cannot both pass.
