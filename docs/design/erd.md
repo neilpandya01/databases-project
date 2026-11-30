@@ -231,4 +231,4 @@ erDiagram
 - **Active flags**: only `product_variants` has `is_active`; products are active if any variant is.
 - **Addresses** are treated as immutable: editing an address creates a new `addresses` row, so past orders keep the address they shipped to. `orders` uses a composite FK `(user_address_id, user_id)`, so an order can only ship to one of its own user's addresses.
 - **Return shipping** options (`return_shipping_options`) are separate from outbound `shipping_options`: they are chosen when a return is requested and carry a customer fee.
-- **Triggers** (in the DDL) enforce two rules CHECKs cannot: returned units per order item never exceed units purchased (rejected returns excluded), and non-failed refunds per payment never exceed the payment amount. Each trigger locks the parent row so concurrent writes cannot both pass.
+- **Application-enforced rules**: returned units per order item never exceed units purchased (rejected returns excluded), and non-failed refunds per payment never exceed the payment amount.
