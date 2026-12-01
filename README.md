@@ -11,7 +11,7 @@ Polyglot e-commerce backend: MySQL, MongoDB, Redis, and Neo4j sharing the same `
 | Relational | MySQL | 8.0 | users, catalog, products, variants, inventory, carts, orders, payments, shipments, returns |
 | Document | MongoDB | 7.0 | specific product attributes, behavior events |
 | Key-value | Redis | 7.2 | sessions, hot carts, recently viewed, live stock counters |
-| Graph | Neo4j | 5.20 | user/product/category relationships |
+| Graph | Neo4j | 5.20 | user, order, variant, product, and category relationships |
 
 ## Layout
 
@@ -59,6 +59,8 @@ docker compose down -v
 ```
 
 This deletes all loaded data, so reload afterward.
+
+Before loading Neo4j data, apply the constraints using the [graph model and setup instructions](docs/design/neo4j.md#apply-the-schema).
 
 ### 3. Generate, load, query
 
