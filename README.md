@@ -2,7 +2,7 @@
 
 Team Members: Qiran Kong, Aryan Rao, Neil Pandya (contributions in [`docs/contributions.md`](docs/contributions.md))
 
-Polyglot e-commerce backend: MySQL, MongoDB, Redis, and Neo4j sharing the same `user_id` and `product_id` values.
+Polyglot e-commerce backend: MySQL, MongoDB, Redis, and Neo4j.
 
 ## Products and versions
 
