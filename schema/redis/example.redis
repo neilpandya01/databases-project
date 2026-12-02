@@ -1,0 +1,16 @@
+# Example commands for testing Redis data structures.
+# All IDs and values are for testing only.
+
+HSET session:project_test_tablet user_id 1 device_type tablet
+HSET session:project_test_laptop user_id 1 device_type laptop
+
+SET active_cart:1 3001
+HSET cart:3001:items 5001 2 5002 1
+
+ZADD recent_views:1 1795860060 1002
+ZADD recent_views:1 1795863600 1003
+ZADD recent_views:1 1795874400 1001
+
+SET stock:5001 15
+SET stock:5002 8
+SET stock:5003 3
