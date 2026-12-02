@@ -12,6 +12,35 @@ Redis stores user sessions, active carts, recently viewed products, and availabl
 | `recent_views:{user_id}` | Sorted Set | product_id, timestamp |
 | `stock:{variant_id}`     | String     | quantity_available    |
 
+### Example Usage
+
+All IDs below are examples from `schema/redis/example.redis`. Run the example commands first to create the test data.
+
+To find a user's active cart and its items:
+
+```redis
+HGET session:project_test_tablet user_id
+GET active_cart:1
+HGETALL cart:3001:items
+```
+
+The session returns the user ID (1), which is used to find the cart ID (3001). The cart ID is then used to get the variant IDs and quantities.
+
+To get the five most recently viewed products:
+
+```redis
+ZREVRANGE recent_views:1 0 4 WITHSCORES
+```
+
+The members are product IDs, and the scores are Unix timestamps in seconds.
+
+To check the available stock of product variants:
+
+```redis
+GET stock:5001
+MGET stock:5001 stock:5002 stock:5003
+```
+
 ## 2. Sessions
 
 Each session stores the user ID and device type. A user can have different sessions on different devices.
@@ -79,6 +108,7 @@ The file `schema/redis/example.redis` contains example commands for testing only
 The Redis commands were tested locally using Redis 8.
 
 - Created and retrieved sessions.
+- Set and checked the 30-minute TTL for sessions.
 - Created carts and updated item quantities.
 - Added, sorted, and updated recently viewed products.
 - Retrieved and updated stock values.
