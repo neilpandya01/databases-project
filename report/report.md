@@ -73,13 +73,13 @@ Each login creates a session in Redis, stored as `session:{session_id}` with the
 
 ## 5. Denormalization
 
-**Idea: additional information in the `carts` table**. Add `item_count` and `total_amount` to `carts`, maintained alongside `cart_items`.
+**Proposal: cart summary columns in the `carts` table**. We propose adding `item_count` and `total_amount` to `carts`, maintained alongside `cart_items`. The base schema (see the ERD) does not include these columns, so the "active carts" task computes them from `cart_items`. The denormalization would be added only if the performance evaluation shows that task exceeding the 2-second limit.
 
-**Why**: The "active carts" report (device, item count, cart total) and cart badges on every page otherwise require `carts ⨝ cart_items` with a `COUNT`/`SUM(quantity × unit_price)` for every active cart. With the summary on the cart row, it becomes a single indexed scan of `carts WHERE status = 'active'`.
+**Why**: The "active carts" report (device, item count, cart total) and cart badges on every page otherwise require joining each cart to its rows in `cart_items`, counting the items, and adding up `quantity × unit_price` across them, for every active cart. With the summary on the cart row, it would become a single indexed scan of `carts WHERE status = 'active'`.
 
 | Dimension | Effect |
 |---|---|
-| **Read** | Faster. No join or aggregate for the common cart summary. |
+| **Read** | Faster if adopted. No join or aggregate for the common cart summary. |
 | **Write** | Slower and more complex. Each add, remove, or quantity change also updates the cart row. |
 | **Consistency** | Risk of drift if some process updates `cart_items` without updating the cart summary information. |
 | **Storage** | Negligible: two small columns per cart. |
@@ -88,31 +88,53 @@ Each login creates a session in Redis, stored as `session:{session_id}` with the
 
 ```mermaid
 flowchart LR
-    Client[Web / app client] --> API[Application layer]
+    Client[Client] --> API[Application layer]
+    Client <-. "1 card in, token back" .-> Pay[Payment provider]
+    API <-- "2 charge / refund" --> Pay
 
-    API <-- "sessions, hot cart, recently viewed,<br/>live stock counters" --> Redis[(Redis)]
-    API -- "orders, payments, carts,<br/>inventory, returns (ACID)" --> MySQL[(MySQL)]
-    Mongo[(MongoDB)] -- "product attributes (read)" --> API
-    API -- "behavior events (append)" --> Mongo
+    API <-- "3 fast data" --> Redis[(Redis)]
+    API <-- "4 transactional data" --> MySQL[(MySQL)]
+    API <-- "5 attributes, events" --> Mongo[(MongoDB)]
+    Neo4j[(Neo4j)] -- "8 recommendations" --> API
 
-    MySQL -- "write-through / stock sync" --> Redis
-    MySQL -- "orders, products, categories<br/>(batch / CDC)" --> Neo4j[(Neo4j)]
-    Neo4j -- "recommendations (read)" --> API
+    MySQL -- "6 sync / rebuild" --> Redis
+    Mongo -- "6 rebuild" --> Redis
+    MySQL -- "7 batch load" --> Neo4j
 ```
+
+| # | From → To | Data |
+|---|---|---|
+| 1 | Client ↔ Payment provider | Card details go in, and a payment token comes back. |
+| 2 | App ↔ Payment provider | The app sends the token and amount, and gets back a transaction or refund id. |
+| 3 | App ↔ Redis | Sessions, the hot cart, the recently-viewed list and live stock counters. |
+| 4 | App ↔ MySQL | Accounts, catalog, variants, inventory, carts, orders, payments, returns. |
+| 5 | App ↔ MongoDB | Product attributes (read and write). Behavior events (async append). |
+| 6 | MySQL → Redis, Mongo → Redis | MySQL sends stock reconciliation and carts to rebuild on a miss. Mongo sends view history to rebuild recently viewed. |
+| 7 | MySQL → Neo4j | Users, orders, order lines, variants, products, categories. Loaded in nightly batches only, with no real-time updates. |
+| 8 | Neo4j → App | Recommendations and co-purchase results. |
+
+No payment data goes to Redis, MongoDB or Neo4j.
 
 ### Freshness and latency expectations
 
 | Flow | Direction | Freshness | Latency target |
 |---|---|---|---|
+| Session create and expire | App → Redis | Real time | < 5 ms |
 | Session and cart reads | Redis → app | Real time | < 5 ms |
-| Cart writes | App → Redis and MySQL | Synchronous write-through, MySQL committed before success is returned | < 50 ms |
-| Stock counter | MySQL → Redis | Redis updated on every reservation. Full reconciliation every few minutes. | Reads < 5 ms. Counter may lag the true value by seconds at worst. |
-| Order, payment, return writes | App → MySQL | Immediate, strongly consistent | < 200 ms |
-| Product attribute reads | MongoDB → app | New or edited products visible within seconds | < 50 ms |
-| Behavior events | App → MongoDB | Asynchronous and buffered. Visible to analytics within seconds to a minute. | Non-blocking for the user. |
+| Catalog, variant and stock reads | MySQL → app | Real time | < 50 ms |
+| Cart writes | App → Redis and MySQL | Real time | < 50 ms |
+| Stock counter (reservation) | App → Redis, after the MySQL reservation commits | Real time | < 5 ms |
+| Stock counter (reconciliation) | MySQL → Redis (sync job) | Every few minutes | Not user-facing |
+| Cart rebuild on Redis miss | MySQL → Redis (on demand) | Real time | < 50 ms |
+| Order, payment, return writes | App → MySQL | Real time | < 200 ms |
+| Card entry and token | Client ↔ payment provider | Real time | Depends on provider |
+| Payment and refund calls | App ↔ payment provider | Real time | Depends on provider |
+| Product attribute reads and writes | App ↔ MongoDB | Within seconds | < 50 ms |
+| Behavior events | App → MongoDB | Within seconds to a minute | Non-blocking for the user. |
 | Recently viewed | App → Redis, with event to MongoDB | Real time in Redis | < 5 ms |
-| Graph load | MySQL → Neo4j | Eventually consistent: nightly batch at first, with near-real-time purchase edges as a later improvement | Not user-facing. Data up to hours old is acceptable. |
-| Recommendation reads | Neo4j → app | Reflects the latest graph load | < 100 ms |
+| Recently viewed rebuild | MongoDB → Redis (on demand) | On demand | Not user-facing |
+| Graph load | MySQL → Neo4j (users, orders, order lines, variants, products, categories) | Nightly | Not user-facing. Data up to hours old is acceptable. |
+| Recommendation reads | Neo4j → app | As of last nightly load | < 100 ms |
 
 ## 7. Challenges and mitigations
 
