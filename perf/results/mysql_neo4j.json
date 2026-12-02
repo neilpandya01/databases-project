@@ -1,0 +1,402 @@
+{
+  "dataset": {
+    "as_of_utc": "2026-12-02T21:50:14Z",
+    "start_utc": "2025-12-02T21:50:14Z",
+    "seed": 42,
+    "sarah_user_id": 1,
+    "mysql_counts": {
+      "users": 10000,
+      "addresses": 10000,
+      "user_addresses": 10000,
+      "payment_methods": 10000,
+      "categories": 8,
+      "products": 5000,
+      "product_variants": 7535,
+      "shipping_options": 3,
+      "return_shipping_options": 1,
+      "carts": 106667,
+      "cart_items": 254480,
+      "orders": 100000,
+      "order_items": 246116,
+      "payments": 100000,
+      "shipments": 97834,
+      "returns": 5180,
+      "return_items": 5180,
+      "refunds": 5180
+    }
+  },
+  "versions": {
+    "mysql": "8.0.44",
+    "neo4j": "Neo4j/5.20.0"
+  },
+  "tasks": {
+    "q03_low_stock_variants": {
+      "seconds": [
+        0.003786,
+        0.002759,
+        0.002673
+      ],
+      "median_seconds": 0.002759,
+      "row_count": 647,
+      "sample_rows": [
+        {
+          "variant_id": 5044,
+          "product_id": 1029,
+          "product_name": "Tee 1029",
+          "sku": "SKU-1029-3",
+          "size": "large",
+          "color": "white",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5072,
+          "product_id": 1046,
+          "product_name": "Sweater 1046",
+          "sku": "SKU-1046-2",
+          "size": "medium",
+          "color": "blue",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5162,
+          "product_id": 1109,
+          "product_name": "Skillet 1109",
+          "sku": "SKU-1109-1",
+          "size": "",
+          "color": "black",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5174,
+          "product_id": 1119,
+          "product_name": "Mixing Bowl 1119",
+          "sku": "SKU-1119-1",
+          "size": "",
+          "color": "white",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5219,
+          "product_id": 1148,
+          "product_name": "Sweater 1148",
+          "sku": "SKU-1148-1",
+          "size": "small",
+          "color": "black",
+          "quantity_available": 0
+        }
+      ],
+      "store": "mysql",
+      "scope": "SQL baseline"
+    },
+    "q04_fashion_blue_or_large": {
+      "seconds": [
+        0.012236,
+        0.011754,
+        0.011568
+      ],
+      "median_seconds": 0.011754,
+      "row_count": 2469,
+      "sample_rows": [
+        {
+          "product_id": 1001,
+          "name": "Summer Dress",
+          "brand": "Evergreen",
+          "variant_id": 5001,
+          "size": "medium",
+          "color": "blue",
+          "quantity_available": 4
+        },
+        {
+          "product_id": 1001,
+          "name": "Summer Dress",
+          "brand": "Evergreen",
+          "variant_id": 5002,
+          "size": "large",
+          "color": "white",
+          "quantity_available": 9
+        },
+        {
+          "product_id": 1005,
+          "name": "Dress 1005",
+          "brand": "Evergreen",
+          "variant_id": 5007,
+          "size": "medium",
+          "color": "blue",
+          "quantity_available": 15
+        },
+        {
+          "product_id": 1005,
+          "name": "Dress 1005",
+          "brand": "Evergreen",
+          "variant_id": 5008,
+          "size": "large",
+          "color": "white",
+          "quantity_available": 72
+        },
+        {
+          "product_id": 1020,
+          "name": "Raincoat 1020",
+          "brand": "Fieldwork",
+          "variant_id": 5024,
+          "size": "medium",
+          "color": "blue",
+          "quantity_available": 78
+        }
+      ],
+      "store": "mysql"
+    },
+    "q07_active_carts": {
+      "seconds": [
+        0.007391,
+        0.006226,
+        0.006217
+      ],
+      "median_seconds": 0.006226,
+      "row_count": 1667,
+      "sample_rows": [
+        {
+          "cart_id": 3001,
+          "MAX(c.user_id)": 1,
+          "MAX(c.last_device_type)": "laptop",
+          "item_count": "2",
+          "total_amount": "179.98"
+        },
+        {
+          "cart_id": 3002,
+          "MAX(c.user_id)": 4448,
+          "MAX(c.last_device_type)": "phone",
+          "item_count": "3",
+          "total_amount": "95.97"
+        },
+        {
+          "cart_id": 3003,
+          "MAX(c.user_id)": 115,
+          "MAX(c.last_device_type)": "tablet",
+          "item_count": "2",
+          "total_amount": "327.98"
+        },
+        {
+          "cart_id": 3004,
+          "MAX(c.user_id)": 4832,
+          "MAX(c.last_device_type)": "laptop",
+          "item_count": "2",
+          "total_amount": "153.98"
+        },
+        {
+          "cart_id": 3005,
+          "MAX(c.user_id)": 4175,
+          "MAX(c.last_device_type)": "laptop",
+          "item_count": "7",
+          "total_amount": "1144.93"
+        }
+      ],
+      "store": "mysql"
+    },
+    "q08_sarah_orders": {
+      "seconds": [
+        0.000652,
+        0.000518,
+        0.000475
+      ],
+      "median_seconds": 0.000518,
+      "row_count": 8,
+      "sample_rows": [
+        {
+          "order_id": 1,
+          "placed_at": "2026-02-05 21:50:14",
+          "order_status": "delivered",
+          "product_name": "Wireless Headphones",
+          "size": "",
+          "color": "black",
+          "quantity": 1,
+          "unit_price": "129.99",
+          "payment_method": "credit_card",
+          "brand_or_institution": "Sandbox Card",
+          "last4": "0001",
+          "payment_status": "captured",
+          "shipping_option": "Overnight"
+        },
+        {
+          "order_id": 2,
+          "placed_at": "2026-04-16 21:50:14",
+          "order_status": "delivered",
+          "product_name": "Summer Dress",
+          "size": "large",
+          "color": "white",
+          "quantity": 1,
+          "unit_price": "49.99",
+          "payment_method": "credit_card",
+          "brand_or_institution": "Sandbox Card",
+          "last4": "0001",
+          "payment_status": "captured",
+          "shipping_option": "Standard"
+        },
+        {
+          "order_id": 2,
+          "placed_at": "2026-04-16 21:50:14",
+          "order_status": "delivered",
+          "product_name": "Ceramic Vase",
+          "size": "",
+          "color": "cream",
+          "quantity": 1,
+          "unit_price": "28.99",
+          "payment_method": "credit_card",
+          "brand_or_institution": "Sandbox Card",
+          "last4": "0001",
+          "payment_status": "captured",
+          "shipping_option": "Standard"
+        },
+        {
+          "order_id": 3,
+          "placed_at": "2026-07-01 21:50:14",
+          "order_status": "delivered",
+          "product_name": "Ceramic Vase",
+          "size": "",
+          "color": "cream",
+          "quantity": 1,
+          "unit_price": "28.99",
+          "payment_method": "credit_card",
+          "brand_or_institution": "Sandbox Card",
+          "last4": "0001",
+          "payment_status": "captured",
+          "shipping_option": "Expedited"
+        },
+        {
+          "order_id": 4,
+          "placed_at": "2026-09-09 21:50:14",
+          "order_status": "delivered",
+          "product_name": "Summer Dress",
+          "size": "medium",
+          "color": "blue",
+          "quantity": 1,
+          "unit_price": "49.99",
+          "payment_method": "credit_card",
+          "brand_or_institution": "Sandbox Card",
+          "last4": "0001",
+          "payment_status": "captured",
+          "shipping_option": "Standard"
+        }
+      ],
+      "store": "mysql"
+    },
+    "q09_sarah_returns": {
+      "seconds": [
+        0.006473,
+        0.005374,
+        0.005281
+      ],
+      "median_seconds": 0.005374,
+      "row_count": 1,
+      "sample_rows": [
+        {
+          "product_name": "Summer Dress",
+          "size": "medium",
+          "color": "blue",
+          "resolution": "refund",
+          "return_status": "completed",
+          "refund_status": "completed",
+          "refund_amount": "45.00",
+          "restocking_fee": "4.99"
+        }
+      ],
+      "store": "mysql"
+    },
+    "q10_avg_days_between_purchases": {
+      "seconds": [
+        0.000433,
+        0.000303,
+        0.0003
+      ],
+      "median_seconds": 0.000303,
+      "row_count": 1,
+      "sample_rows": [
+        {
+          "gap_count": 4,
+          "avg_days_between_purchases": "69.5000"
+        }
+      ],
+      "store": "mysql"
+    },
+    "q11_cart_abandonment": {
+      "seconds": [
+        0.014417,
+        0.013681,
+        0.00829
+      ],
+      "median_seconds": 0.013681,
+      "row_count": 1,
+      "sample_rows": [
+        {
+          "carts_created": 14791,
+          "carts_not_converted": "6667",
+          "pct_not_converted": "45.07"
+        }
+      ],
+      "store": "mysql"
+    },
+    "q13_days_since_last_purchase": {
+      "seconds": [
+        0.062459,
+        0.061408,
+        0.055665
+      ],
+      "median_seconds": 0.061408,
+      "row_count": 10000,
+      "sample_rows": [
+        {
+          "user_id": 1,
+          "total_orders": 5,
+          "days_since_last_purchase": 22
+        },
+        {
+          "user_id": 2,
+          "total_orders": 7,
+          "days_since_last_purchase": 100
+        },
+        {
+          "user_id": 3,
+          "total_orders": 5,
+          "days_since_last_purchase": 2
+        },
+        {
+          "user_id": 4,
+          "total_orders": 3,
+          "days_since_last_purchase": 135
+        },
+        {
+          "user_id": 5,
+          "total_orders": 5,
+          "days_since_last_purchase": 32
+        }
+      ],
+      "store": "mysql"
+    },
+    "q12_headphone_copurchase": {
+      "seconds": [
+        0.496682,
+        0.141139,
+        0.132592
+      ],
+      "median_seconds": 0.141139,
+      "row_count": 3,
+      "sample_rows": [
+        {
+          "product_id": 1015,
+          "product_name": "Charging Cable 1015",
+          "order_count": 712
+        },
+        {
+          "product_id": 1056,
+          "product_name": "Charging Cable 1056",
+          "order_count": 710
+        },
+        {
+          "product_id": 1051,
+          "product_name": "Travel Case 1051",
+          "order_count": 698
+        }
+      ],
+      "store": "neo4j"
+    }
+  }
+}

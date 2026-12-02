@@ -1,0 +1,1555 @@
+{
+  "q03_low_stock_variants": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "1077.51"
+      },
+      "ordering_operation": {
+        "using_filesort": true,
+        "cost_info": {
+          "sort_cost": "582.30"
+        },
+        "nested_loop": [
+          {
+            "table": {
+              "table_name": "pv",
+              "access_type": "range",
+              "possible_keys": [
+                "uq_variants_product_size_color",
+                "ix_variants_available"
+              ],
+              "key": "ix_variants_available",
+              "used_key_parts": [
+                "quantity_available"
+              ],
+              "key_length": "5",
+              "rows_examined_per_scan": 647,
+              "rows_produced_per_join": 582,
+              "filtered": "90.00",
+              "index_condition": "(`ecommerce_part3`.`pv`.`quantity_available` < 5)",
+              "cost_info": {
+                "read_cost": "233.18",
+                "eval_cost": "58.23",
+                "prefix_cost": "291.41",
+                "data_read_per_join": "309K"
+              },
+              "used_columns": [
+                "variant_id",
+                "product_id",
+                "sku",
+                "size",
+                "color",
+                "quantity_available",
+                "is_active"
+              ],
+              "attached_condition": "(0 <> `ecommerce_part3`.`pv`.`is_active`)"
+            }
+          },
+          {
+            "table": {
+              "table_name": "p",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "product_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.pv.product_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 582,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "145.57",
+                "eval_cost": "58.23",
+                "prefix_cost": "495.21",
+                "data_read_per_join": "827K"
+              },
+              "used_columns": [
+                "product_id",
+                "name"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "q04_fashion_blue_or_large": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "2542.78"
+      },
+      "ordering_operation": {
+        "using_temporary_table": true,
+        "using_filesort": true,
+        "nested_loop": [
+          {
+            "table": {
+              "table_name": "fc",
+              "access_type": "ALL",
+              "rows_examined_per_scan": 6,
+              "rows_produced_per_join": 6,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "2.58",
+                "eval_cost": "0.60",
+                "prefix_cost": "3.18",
+                "data_read_per_join": "96"
+              },
+              "used_columns": [
+                "category_id"
+              ],
+              "attached_condition": "(`fc`.`category_id` is not null)",
+              "materialized_from_subquery": {
+                "using_temporary_table": true,
+                "dependent": false,
+                "cacheable": true,
+                "query_block": {
+                  "union_result": {
+                    "using_temporary_table": false,
+                    "query_specifications": [
+                      {
+                        "dependent": false,
+                        "cacheable": true,
+                        "query_block": {
+                          "select_id": 2,
+                          "cost_info": {
+                            "query_cost": "1.00"
+                          },
+                          "table": {
+                            "table_name": "categories",
+                            "access_type": "const",
+                            "possible_keys": [
+                              "name"
+                            ],
+                            "key": "name",
+                            "used_key_parts": [
+                              "name"
+                            ],
+                            "key_length": "402",
+                            "ref": [
+                              "const"
+                            ],
+                            "rows_examined_per_scan": 1,
+                            "rows_produced_per_join": 1,
+                            "filtered": "100.00",
+                            "using_index": true,
+                            "cost_info": {
+                              "read_cost": "0.00",
+                              "eval_cost": "0.10",
+                              "prefix_cost": "0.00",
+                              "data_read_per_join": "416"
+                            },
+                            "used_columns": [
+                              "category_id",
+                              "name"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "dependent": false,
+                        "cacheable": true,
+                        "query_block": {
+                          "select_id": 3,
+                          "recursive": true,
+                          "cost_info": {
+                            "query_cost": "3.76"
+                          },
+                          "nested_loop": [
+                            {
+                              "table": {
+                                "table_name": "fc",
+                                "access_type": "ALL",
+                                "rows_examined_per_scan": 2,
+                                "rows_produced_per_join": 2,
+                                "filtered": "100.00",
+                                "cost_info": {
+                                  "read_cost": "2.52",
+                                  "eval_cost": "0.20",
+                                  "prefix_cost": "2.73",
+                                  "data_read_per_join": "32"
+                                },
+                                "used_columns": [
+                                  "category_id"
+                                ],
+                                "attached_condition": "(`fc`.`category_id` is not null)"
+                              }
+                            },
+                            {
+                              "table": {
+                                "table_name": "c",
+                                "access_type": "ref",
+                                "possible_keys": [
+                                  "ix_categories_parent"
+                                ],
+                                "key": "ix_categories_parent",
+                                "used_key_parts": [
+                                  "parent_category_id"
+                                ],
+                                "key_length": "5",
+                                "ref": [
+                                  "fc.category_id"
+                                ],
+                                "rows_examined_per_scan": 2,
+                                "rows_produced_per_join": 5,
+                                "filtered": "100.00",
+                                "using_index": true,
+                                "cost_info": {
+                                  "read_cost": "0.50",
+                                  "eval_cost": "0.53",
+                                  "prefix_cost": "3.76",
+                                  "data_read_per_join": "2K"
+                                },
+                                "used_columns": [
+                                  "category_id",
+                                  "parent_category_id"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "table": {
+              "table_name": "p",
+              "access_type": "ref",
+              "possible_keys": [
+                "PRIMARY",
+                "ix_products_category"
+              ],
+              "key": "ix_products_category",
+              "used_key_parts": [
+                "category_id"
+              ],
+              "key_length": "4",
+              "ref": [
+                "fc.category_id"
+              ],
+              "rows_examined_per_scan": 648,
+              "rows_produced_per_join": 3889,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "103.50",
+                "eval_cost": "388.95",
+                "prefix_cost": "495.63",
+                "data_read_per_join": "5M"
+              },
+              "used_columns": [
+                "product_id",
+                "category_id",
+                "name",
+                "brand"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "pv",
+              "access_type": "ref",
+              "possible_keys": [
+                "uq_variants_product_size_color",
+                "ix_variants_available"
+              ],
+              "key": "uq_variants_product_size_color",
+              "used_key_parts": [
+                "product_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.p.product_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 2631,
+              "filtered": "44.99",
+              "index_condition": "((lower(`ecommerce_part3`.`pv`.`color`) = 'blue') or (lower(`ecommerce_part3`.`pv`.`size`) = 'large'))",
+              "cost_info": {
+                "read_cost": "1462.26",
+                "eval_cost": "263.17",
+                "prefix_cost": "2542.79",
+                "data_read_per_join": "1M"
+              },
+              "used_columns": [
+                "variant_id",
+                "product_id",
+                "size",
+                "color",
+                "quantity_available",
+                "is_active"
+              ],
+              "attached_condition": "((0 <> `ecommerce_part3`.`pv`.`is_active`) and (`ecommerce_part3`.`pv`.`quantity_available` > 0))"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "q07_active_carts": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "5613.25"
+      },
+      "ordering_operation": {
+        "using_filesort": false,
+        "grouping_operation": {
+          "using_filesort": false,
+          "nested_loop": [
+            {
+              "table": {
+                "table_name": "c",
+                "access_type": "ref",
+                "possible_keys": [
+                  "PRIMARY",
+                  "uq_carts_cart_user",
+                  "uq_carts_one_active",
+                  "ix_carts_user",
+                  "ix_carts_status",
+                  "ix_carts_created_at"
+                ],
+                "key": "ix_carts_status",
+                "used_key_parts": [
+                  "status"
+                ],
+                "key_length": "1",
+                "ref": [
+                  "const"
+                ],
+                "rows_examined_per_scan": 1667,
+                "rows_produced_per_join": 1667,
+                "filtered": "100.00",
+                "index_condition": "(`ecommerce_part3`.`c`.`status` = 'active')",
+                "cost_info": {
+                  "read_cost": "1151.29",
+                  "eval_cost": "166.70",
+                  "prefix_cost": "1317.99",
+                  "data_read_per_join": "195K"
+                },
+                "used_columns": [
+                  "cart_id",
+                  "user_id",
+                  "status",
+                  "last_device_type"
+                ]
+              }
+            },
+            {
+              "table": {
+                "table_name": "ci",
+                "access_type": "ref",
+                "possible_keys": [
+                  "uq_cart_items_cart_variant"
+                ],
+                "key": "uq_cart_items_cart_variant",
+                "used_key_parts": [
+                  "cart_id"
+                ],
+                "key_length": "8",
+                "ref": [
+                  "ecommerce_part3.c.cart_id"
+                ],
+                "rows_examined_per_scan": 2,
+                "rows_produced_per_join": 4010,
+                "filtered": "100.00",
+                "cost_info": {
+                  "read_cost": "3894.20",
+                  "eval_cost": "401.05",
+                  "prefix_cost": "5613.25",
+                  "data_read_per_join": "156K"
+                },
+                "used_columns": [
+                  "cart_item_id",
+                  "cart_id",
+                  "quantity",
+                  "unit_price"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "q08_sarah_orders": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "19.84"
+      },
+      "ordering_operation": {
+        "using_temporary_table": true,
+        "using_filesort": true,
+        "nested_loop": [
+          {
+            "table": {
+              "table_name": "o",
+              "access_type": "ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_orders_order_user",
+                "ix_orders_user_placed",
+                "ix_orders_shipping_option"
+              ],
+              "key": "ix_orders_user_placed",
+              "used_key_parts": [
+                "user_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "const"
+              ],
+              "rows_examined_per_scan": 5,
+              "rows_produced_per_join": 5,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "1.25",
+                "eval_cost": "0.50",
+                "prefix_cost": "1.75",
+                "data_read_per_join": "360"
+              },
+              "used_columns": [
+                "order_id",
+                "user_id",
+                "shipping_option_id",
+                "status",
+                "placed_at"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "so",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "shipping_option_id"
+              ],
+              "key_length": "4",
+              "ref": [
+                "ecommerce_part3.o.shipping_option_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 5,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "1.25",
+                "eval_cost": "0.50",
+                "prefix_cost": "3.50",
+                "data_read_per_join": "1K"
+              },
+              "used_columns": [
+                "shipping_option_id",
+                "name"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "pay",
+              "access_type": "ref",
+              "possible_keys": [
+                "ix_payments_order_user"
+              ],
+              "key": "ix_payments_order_user",
+              "used_key_parts": [
+                "order_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.o.order_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 5,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "1.25",
+                "eval_cost": "0.50",
+                "prefix_cost": "5.25",
+                "data_read_per_join": "2K"
+              },
+              "used_columns": [
+                "payment_id",
+                "order_id",
+                "payment_method_id",
+                "status"
+              ],
+              "attached_condition": "<if>(is_not_null_compl(pay), (`ecommerce_part3`.`pay`.`status` = 'captured'), true)"
+            }
+          },
+          {
+            "table": {
+              "table_name": "pm",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_payment_methods_method_user"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "payment_method_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.pay.payment_method_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 5,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "1.25",
+                "eval_cost": "0.50",
+                "prefix_cost": "7.00",
+                "data_read_per_join": "7K"
+              },
+              "used_columns": [
+                "payment_method_id",
+                "method_type",
+                "last4",
+                "brand_or_institution"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "oi",
+              "access_type": "ref",
+              "possible_keys": [
+                "ix_order_items_order",
+                "ix_order_items_variant_order"
+              ],
+              "key": "ix_order_items_order",
+              "used_key_parts": [
+                "order_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.o.order_id"
+              ],
+              "rows_examined_per_scan": 2,
+              "rows_produced_per_join": 12,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "3.06",
+                "eval_cost": "1.22",
+                "prefix_cost": "11.28",
+                "data_read_per_join": "489"
+              },
+              "used_columns": [
+                "order_item_id",
+                "order_id",
+                "variant_id",
+                "quantity",
+                "unit_price"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "pv",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_variants_product_size_color"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "variant_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.oi.variant_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 12,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "3.06",
+                "eval_cost": "1.22",
+                "prefix_cost": "15.56",
+                "data_read_per_join": "6K"
+              },
+              "used_columns": [
+                "variant_id",
+                "product_id",
+                "size",
+                "color"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "p",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "product_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.pv.product_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 12,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "3.06",
+                "eval_cost": "1.22",
+                "prefix_cost": "19.84",
+                "data_read_per_join": "17K"
+              },
+              "used_columns": [
+                "product_id",
+                "name"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "q09_sarah_returns": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "138578.79"
+      },
+      "ordering_operation": {
+        "using_temporary_table": true,
+        "using_filesort": true,
+        "nested_loop": [
+          {
+            "table": {
+              "table_name": "ri",
+              "access_type": "ALL",
+              "possible_keys": [
+                "uq_return_items_return_item",
+                "ix_return_items_order_item",
+                "ix_return_items_return_order"
+              ],
+              "rows_examined_per_scan": 5180,
+              "rows_produced_per_join": 5180,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "0.25",
+                "eval_cost": "518.00",
+                "prefix_cost": "518.25",
+                "data_read_per_join": "5M"
+              },
+              "used_columns": [
+                "return_item_id",
+                "return_id",
+                "order_item_id",
+                "resolution",
+                "restocking_fee",
+                "refund_amount"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "r",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_returns_return_order",
+                "ix_returns_order"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "return_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.ri.return_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 5180,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "1295.00",
+                "eval_cost": "518.00",
+                "prefix_cost": "2331.25",
+                "data_read_per_join": "3M"
+              },
+              "used_columns": [
+                "return_id",
+                "order_id",
+                "status",
+                "requested_at"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "o",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_orders_order_user",
+                "ix_orders_user_placed"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "order_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.r.order_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 259,
+              "filtered": "5.00",
+              "cost_info": {
+                "read_cost": "1295.00",
+                "eval_cost": "25.90",
+                "prefix_cost": "4144.25",
+                "data_read_per_join": "18K"
+              },
+              "used_columns": [
+                "order_id",
+                "user_id"
+              ],
+              "attached_condition": "(`ecommerce_part3`.`o`.`user_id` = <cache>((@`sarah_id`)))"
+            }
+          },
+          {
+            "table": {
+              "table_name": "oi",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_order_items_item_order",
+                "ix_order_items_variant_order"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "order_item_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.ri.order_item_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 259,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "64.75",
+                "eval_cost": "25.90",
+                "prefix_cost": "4234.90",
+                "data_read_per_join": "10K"
+              },
+              "used_columns": [
+                "order_item_id",
+                "variant_id"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "pv",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY",
+                "uq_variants_product_size_color"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "variant_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.oi.variant_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 259,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "64.75",
+                "eval_cost": "25.90",
+                "prefix_cost": "4325.55",
+                "data_read_per_join": "137K"
+              },
+              "used_columns": [
+                "variant_id",
+                "product_id",
+                "size",
+                "color"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "p",
+              "access_type": "eq_ref",
+              "possible_keys": [
+                "PRIMARY"
+              ],
+              "key": "PRIMARY",
+              "used_key_parts": [
+                "product_id"
+              ],
+              "key_length": "8",
+              "ref": [
+                "ecommerce_part3.pv.product_id"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 259,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "64.75",
+                "eval_cost": "25.90",
+                "prefix_cost": "4416.20",
+                "data_read_per_join": "368K"
+              },
+              "used_columns": [
+                "product_id",
+                "name"
+              ]
+            }
+          },
+          {
+            "table": {
+              "table_name": "rf",
+              "access_type": "ALL",
+              "possible_keys": [
+                "ix_refunds_return_order"
+              ],
+              "rows_examined_per_scan": 5180,
+              "rows_produced_per_join": 1341620,
+              "filtered": "100.00",
+              "using_join_buffer": "hash join",
+              "cost_info": {
+                "read_cost": "0.59",
+                "eval_cost": "134162.00",
+                "prefix_cost": "138578.79",
+                "data_read_per_join": "583M"
+              },
+              "used_columns": [
+                "refund_id",
+                "return_id",
+                "status"
+              ],
+              "attached_condition": "<if>(is_not_null_compl(rf), (`ecommerce_part3`.`rf`.`return_id` = `ecommerce_part3`.`ri`.`return_id`), true)"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "q10_avg_days_between_purchases": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "2.95"
+      },
+      "table": {
+        "table_name": "gaps",
+        "access_type": "ALL",
+        "rows_examined_per_scan": 4,
+        "rows_produced_per_join": 3,
+        "filtered": "75.00",
+        "cost_info": {
+          "read_cost": "2.65",
+          "eval_cost": "0.30",
+          "prefix_cost": "2.95",
+          "data_read_per_join": "48"
+        },
+        "used_columns": [
+          "placed_at",
+          "prev_placed_at"
+        ],
+        "attached_condition": "(`gaps`.`prev_placed_at` is not null)",
+        "materialized_from_subquery": {
+          "using_temporary_table": true,
+          "dependent": false,
+          "cacheable": true,
+          "query_block": {
+            "select_id": 2,
+            "cost_info": {
+              "query_cost": "5.92"
+            },
+            "ordering_operation": {
+              "using_filesort": true,
+              "windowing": {
+                "windows": [
+                  {
+                    "name": "<unnamed window>",
+                    "using_temporary_table": true,
+                    "using_filesort": true,
+                    "filesort_key": [
+                      "`placed_at`"
+                    ],
+                    "frame_buffer": {
+                      "using_temporary_table": true,
+                      "optimized_frame_evaluation": true
+                    },
+                    "functions": [
+                      "lag"
+                    ]
+                  }
+                ],
+                "cost_info": {
+                  "sort_cost": "4.17"
+                },
+                "table": {
+                  "table_name": "orders",
+                  "access_type": "ref",
+                  "possible_keys": [
+                    "ix_orders_user_placed"
+                  ],
+                  "key": "ix_orders_user_placed",
+                  "used_key_parts": [
+                    "user_id"
+                  ],
+                  "key_length": "8",
+                  "ref": [
+                    "const"
+                  ],
+                  "rows_examined_per_scan": 5,
+                  "rows_produced_per_join": 4,
+                  "filtered": "83.33",
+                  "cost_info": {
+                    "read_cost": "1.25",
+                    "eval_cost": "0.42",
+                    "prefix_cost": "1.75",
+                    "data_read_per_join": "299"
+                  },
+                  "used_columns": [
+                    "order_id",
+                    "user_id",
+                    "status",
+                    "placed_at"
+                  ],
+                  "attached_condition": "(`ecommerce_part3`.`orders`.`status` <> 'cancelled')"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "q11_cart_abandonment": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "13529.96"
+      },
+      "table": {
+        "table_name": "carts",
+        "access_type": "range",
+        "possible_keys": [
+          "ix_carts_created_at"
+        ],
+        "key": "ix_carts_created_at",
+        "used_key_parts": [
+          "created_at"
+        ],
+        "key_length": "5",
+        "rows_examined_per_scan": 30066,
+        "rows_produced_per_join": 30066,
+        "filtered": "100.00",
+        "index_condition": "(`ecommerce_part3`.`carts`.`created_at` >= <cache>((now() - interval 30 day)))",
+        "cost_info": {
+          "read_cost": "10523.36",
+          "eval_cost": "3006.60",
+          "prefix_cost": "13529.96",
+          "data_read_per_join": "3M"
+        },
+        "used_columns": [
+          "status",
+          "created_at"
+        ]
+      }
+    }
+  },
+  "q13_days_since_last_purchase": {
+    "query_block": {
+      "select_id": 1,
+      "cost_info": {
+        "query_cost": "36529.76"
+      },
+      "ordering_operation": {
+        "using_filesort": false,
+        "grouping_operation": {
+          "using_filesort": false,
+          "nested_loop": [
+            {
+              "table": {
+                "table_name": "u",
+                "access_type": "index",
+                "possible_keys": [
+                  "PRIMARY",
+                  "email",
+                  "phone"
+                ],
+                "key": "PRIMARY",
+                "used_key_parts": [
+                  "user_id"
+                ],
+                "key_length": "8",
+                "rows_examined_per_scan": 10056,
+                "rows_produced_per_join": 10056,
+                "filtered": "100.00",
+                "using_index": true,
+                "cost_info": {
+                  "read_cost": "24.25",
+                  "eval_cost": "1005.60",
+                  "prefix_cost": "1029.85",
+                  "data_read_per_join": "28M"
+                },
+                "used_columns": [
+                  "user_id"
+                ]
+              }
+            },
+            {
+              "table": {
+                "table_name": "o",
+                "access_type": "ref",
+                "possible_keys": [
+                  "ix_orders_user_placed"
+                ],
+                "key": "ix_orders_user_placed",
+                "used_key_parts": [
+                  "user_id"
+                ],
+                "key_length": "8",
+                "ref": [
+                  "ecommerce_part3.u.user_id"
+                ],
+                "rows_examined_per_scan": 10,
+                "rows_produced_per_join": 101428,
+                "filtered": "100.00",
+                "cost_info": {
+                  "read_cost": "25357.08",
+                  "eval_cost": "10142.83",
+                  "prefix_cost": "36529.76",
+                  "data_read_per_join": "6M"
+                },
+                "used_columns": [
+                  "order_id",
+                  "user_id",
+                  "status",
+                  "placed_at"
+                ],
+                "attached_condition": "<if>(is_not_null_compl(o), (`ecommerce_part3`.`o`.`status` <> 'cancelled'), true)"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "q12_headphone_copurchase": {
+    "args": {
+      "Order": "order_count DESC, product_id ASC",
+      "GlobalMemory": 14347976,
+      "planner-impl": "IDP",
+      "Memory": 0,
+      "string-representation": "Planner COST\n\nRuntime SLOTTED\n\nRuntime version 5.20\n\n+-----------------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| Operator                          | Id | Details                                                                                              | Estimated Rows | Rows  | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by                       |\n+-----------------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +ProduceResults                   |  0 | product_id, product_name, order_count                                                                |              3 |     3 |       0 |              0 |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+                                  |\n| +Top                              |  1 | order_count DESC, product_id ASC LIMIT 3                                                             |              3 |     3 |       0 |            840 |                    0/0 | order_count DESC, product_id ASC |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +EagerAggregation                 |  2 | cache[p.product_id] AS product_id, p.name AS product_name, count(DISTINCT cache[o.order_id]) AS orde |              7 |  4948 |   46410 |        3342880 |                    0/0 |                                  |\n| |                                 |    | r_count                                                                                              |                |       |         |                |                        |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Filter                           |  3 | p:Product AND (size(headphone_ids) > $autoint_2 OR NOT cache[p.product_id] IN headphone_ids)         |             43 | 41901 |  125983 |              0 |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Expand(All)                      |  4 | (anon_7)-[anon_8:VARIANT_OF]->(p)                                                                    |             43 | 65246 | 1986680 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Filter                           |  5 | anon_7:ProductVariant                                                                                |             43 | 65246 |   65246 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Expand(All)                      |  6 | (o)-[anon_6:CONTAINS]->(anon_7)                                                                      |             43 | 65246 |  114526 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +CacheProperties                  |  7 | cache[o.order_id]                                                                                    |             17 | 24640 |   24640 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +EagerAggregation                 |  8 | o, collect(DISTINCT cache[headphone.product_id]) AS headphone_ids                                    |             17 | 24640 |       0 |       14334632 |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Filter                           |  9 | o.status IN $autolist_1 AND o:Order                                                                  |            301 | 25999 |   52550 |              0 |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Expand(All)                      | 10 | (anon_4)<-[anon_5:CONTAINS]-(o)                                                                      |            923 | 26551 |   27879 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Filter                           | 11 | anon_4:ProductVariant                                                                                |             28 |   608 |     608 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Expand(All)                      | 12 | (headphone)<-[anon_3:VARIANT_OF]-(anon_4)                                                            |             28 |   608 |    1824 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +CacheProperties                  | 13 | cache[headphone.product_id]                                                                          |             19 |   608 |     608 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Filter                           | 14 | headphone:Product                                                                                    |             19 |   608 |     608 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Expand(All)                      | 15 | (category)<-[anon_2:IN_CATEGORY]-(headphone)                                                         |             19 |   608 |     611 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +Filter                           | 16 | category:Category                                                                                    |              0 |     1 |       1 |                |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +VarLengthExpand(Pruning,BFS,All) | 17 | (anon_0)<-[:SUBCATEGORY_OF*0..2147483647]-(category)                                                 |              0 |     1 |       3 |            448 |                    0/0 |                                  |\n| |                                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n| +NodeUniqueIndexSeek              | 18 | UNIQUE anon_0:Category(name) WHERE name = $autostring_0                                              |              0 |     1 |       2 |                |                    0/0 |                                  |\n+-----------------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+----------------------------------+\n\nTotal database accesses: 2448179, total allocated memory: 14347976\n",
+      "runtime": "SLOTTED",
+      "runtime-impl": "SLOTTED",
+      "DbHits": 0,
+      "Details": "product_id, product_name, order_count",
+      "planner-version": "5.20",
+      "runtime-version": "5.20",
+      "Id": 0,
+      "EstimatedRows": 3.0,
+      "planner": "COST",
+      "PageCacheMisses": 0,
+      "Rows": 3,
+      "PageCacheHits": 0
+    },
+    "pageCacheMisses": 0,
+    "children": [
+      {
+        "args": {
+          "Order": "order_count DESC, product_id ASC",
+          "Details": "order_count DESC, product_id ASC LIMIT 3",
+          "Memory": 840,
+          "Id": 1,
+          "EstimatedRows": 3.0,
+          "PageCacheMisses": 0,
+          "DbHits": 0,
+          "Rows": 3,
+          "PageCacheHits": 0
+        },
+        "pageCacheMisses": 0,
+        "children": [
+          {
+            "args": {
+              "Details": "cache[p.product_id] AS product_id, p.name AS product_name, count(DISTINCT cache[o.order_id]) AS order_count",
+              "Memory": 3342880,
+              "Id": 2,
+              "EstimatedRows": 6.52118779466903,
+              "PageCacheMisses": 0,
+              "DbHits": 46410,
+              "Rows": 4948,
+              "PageCacheHits": 0
+            },
+            "pageCacheMisses": 0,
+            "children": [
+              {
+                "args": {
+                  "Details": "p:Product AND (size(headphone_ids) > $autoint_2 OR NOT cache[p.product_id] IN headphone_ids)",
+                  "Memory": 0,
+                  "Id": 3,
+                  "EstimatedRows": 42.525890253340336,
+                  "PageCacheMisses": 0,
+                  "DbHits": 125983,
+                  "Rows": 41901,
+                  "PageCacheHits": 0
+                },
+                "pageCacheMisses": 0,
+                "children": [
+                  {
+                    "args": {
+                      "Details": "(anon_7)-[anon_8:VARIANT_OF]->(p)",
+                      "Id": 4,
+                      "PageCacheMisses": 0,
+                      "EstimatedRows": 42.674894463899015,
+                      "DbHits": 1986680,
+                      "Rows": 65246,
+                      "PageCacheHits": 0
+                    },
+                    "pageCacheMisses": 0,
+                    "children": [
+                      {
+                        "args": {
+                          "Details": "anon_7:ProductVariant",
+                          "Id": 5,
+                          "PageCacheMisses": 0,
+                          "EstimatedRows": 42.674894463899015,
+                          "DbHits": 65246,
+                          "Rows": 65246,
+                          "PageCacheHits": 0
+                        },
+                        "pageCacheMisses": 0,
+                        "children": [
+                          {
+                            "args": {
+                              "Details": "(o)-[anon_6:CONTAINS]->(anon_7)",
+                              "Id": 6,
+                              "PageCacheMisses": 0,
+                              "EstimatedRows": 42.674894463899015,
+                              "DbHits": 114526,
+                              "Rows": 65246,
+                              "PageCacheHits": 0
+                            },
+                            "pageCacheMisses": 0,
+                            "children": [
+                              {
+                                "args": {
+                                  "Details": "cache[o.order_id]",
+                                  "Id": 7,
+                                  "PageCacheMisses": 0,
+                                  "EstimatedRows": 17.33934179976069,
+                                  "DbHits": 24640,
+                                  "Rows": 24640,
+                                  "PageCacheHits": 0
+                                },
+                                "pageCacheMisses": 0,
+                                "children": [
+                                  {
+                                    "args": {
+                                      "Details": "o, collect(DISTINCT cache[headphone.product_id]) AS headphone_ids",
+                                      "Memory": 14334632,
+                                      "Id": 8,
+                                      "EstimatedRows": 17.33934179976069,
+                                      "PageCacheMisses": 0,
+                                      "DbHits": 0,
+                                      "Rows": 24640,
+                                      "PageCacheHits": 0
+                                    },
+                                    "pageCacheMisses": 0,
+                                    "children": [
+                                      {
+                                        "args": {
+                                          "Details": "o.status IN $autolist_1 AND o:Order",
+                                          "Memory": 0,
+                                          "Id": 9,
+                                          "EstimatedRows": 300.6527740489283,
+                                          "PageCacheMisses": 0,
+                                          "DbHits": 52550,
+                                          "Rows": 25999,
+                                          "PageCacheHits": 0
+                                        },
+                                        "pageCacheMisses": 0,
+                                        "children": [
+                                          {
+                                            "args": {
+                                              "Details": "(anon_4)<-[anon_5:CONTAINS]-(o)",
+                                              "Id": 10,
+                                              "PageCacheMisses": 0,
+                                              "EstimatedRows": 923.208419801392,
+                                              "DbHits": 27879,
+                                              "Rows": 26551,
+                                              "PageCacheHits": 0
+                                            },
+                                            "pageCacheMisses": 0,
+                                            "children": [
+                                              {
+                                                "args": {
+                                                  "Details": "anon_4:ProductVariant",
+                                                  "Id": 11,
+                                                  "PageCacheMisses": 0,
+                                                  "EstimatedRows": 28.264620923481164,
+                                                  "DbHits": 608,
+                                                  "Rows": 608,
+                                                  "PageCacheHits": 0
+                                                },
+                                                "pageCacheMisses": 0,
+                                                "children": [
+                                                  {
+                                                    "args": {
+                                                      "Details": "(headphone)<-[anon_3:VARIANT_OF]-(anon_4)",
+                                                      "Id": 12,
+                                                      "PageCacheMisses": 0,
+                                                      "EstimatedRows": 28.26462092348116,
+                                                      "DbHits": 1824,
+                                                      "Rows": 608,
+                                                      "PageCacheHits": 0
+                                                    },
+                                                    "pageCacheMisses": 0,
+                                                    "children": [
+                                                      {
+                                                        "args": {
+                                                          "Details": "cache[headphone.product_id]",
+                                                          "Id": 13,
+                                                          "PageCacheMisses": 0,
+                                                          "EstimatedRows": 18.75555469374994,
+                                                          "DbHits": 608,
+                                                          "Rows": 608,
+                                                          "PageCacheHits": 0
+                                                        },
+                                                        "pageCacheMisses": 0,
+                                                        "children": [
+                                                          {
+                                                            "args": {
+                                                              "Details": "headphone:Product",
+                                                              "Id": 14,
+                                                              "PageCacheMisses": 0,
+                                                              "EstimatedRows": 18.75555469374994,
+                                                              "DbHits": 608,
+                                                              "Rows": 608,
+                                                              "PageCacheHits": 0
+                                                            },
+                                                            "pageCacheMisses": 0,
+                                                            "children": [
+                                                              {
+                                                                "args": {
+                                                                  "Details": "(category)<-[anon_2:IN_CATEGORY]-(headphone)",
+                                                                  "Id": 15,
+                                                                  "PageCacheMisses": 0,
+                                                                  "EstimatedRows": 18.75555469374994,
+                                                                  "DbHits": 611,
+                                                                  "Rows": 608,
+                                                                  "PageCacheHits": 0
+                                                                },
+                                                                "pageCacheMisses": 0,
+                                                                "children": [
+                                                                  {
+                                                                    "args": {
+                                                                      "Details": "category:Category",
+                                                                      "Id": 16,
+                                                                      "PageCacheMisses": 0,
+                                                                      "EstimatedRows": 0.03751110938749988,
+                                                                      "DbHits": 1,
+                                                                      "Rows": 1,
+                                                                      "PageCacheHits": 0
+                                                                    },
+                                                                    "pageCacheMisses": 0,
+                                                                    "children": [
+                                                                      {
+                                                                        "args": {
+                                                                          "Details": "(anon_0)<-[:SUBCATEGORY_OF*0..2147483647]-(category) ",
+                                                                          "Memory": 448,
+                                                                          "Id": 17,
+                                                                          "EstimatedRows": 0.16250090888645127,
+                                                                          "PageCacheMisses": 0,
+                                                                          "DbHits": 3,
+                                                                          "Rows": 1,
+                                                                          "PageCacheHits": 0
+                                                                        },
+                                                                        "pageCacheMisses": 0,
+                                                                        "children": [
+                                                                          {
+                                                                            "args": {
+                                                                              "Details": "UNIQUE anon_0:Category(name) WHERE name = $autostring_0",
+                                                                              "Id": 18,
+                                                                              "PageCacheMisses": 0,
+                                                                              "EstimatedRows": 0.125,
+                                                                              "DbHits": 2,
+                                                                              "Rows": 1,
+                                                                              "PageCacheHits": 0
+                                                                            },
+                                                                            "pageCacheMisses": 0,
+                                                                            "dbHits": 2,
+                                                                            "identifiers": [
+                                                                              "anon_0"
+                                                                            ],
+                                                                            "operatorType": "NodeUniqueIndexSeek@neo4j",
+                                                                            "rows": 1,
+                                                                            "pageCacheHitRatio": 0.0,
+                                                                            "pageCacheHits": 0
+                                                                          }
+                                                                        ],
+                                                                        "dbHits": 3,
+                                                                        "identifiers": [
+                                                                          "anon_0",
+                                                                          "category"
+                                                                        ],
+                                                                        "operatorType": "VarLengthExpand(Pruning,BFS,All)@neo4j",
+                                                                        "rows": 1,
+                                                                        "pageCacheHitRatio": 0.0,
+                                                                        "pageCacheHits": 0
+                                                                      }
+                                                                    ],
+                                                                    "dbHits": 1,
+                                                                    "identifiers": [
+                                                                      "anon_0",
+                                                                      "category"
+                                                                    ],
+                                                                    "operatorType": "Filter@neo4j",
+                                                                    "rows": 1,
+                                                                    "pageCacheHitRatio": 0.0,
+                                                                    "pageCacheHits": 0
+                                                                  }
+                                                                ],
+                                                                "dbHits": 611,
+                                                                "identifiers": [
+                                                                  "anon_0",
+                                                                  "category",
+                                                                  "anon_2",
+                                                                  "headphone"
+                                                                ],
+                                                                "operatorType": "Expand(All)@neo4j",
+                                                                "rows": 608,
+                                                                "pageCacheHitRatio": 0.0,
+                                                                "pageCacheHits": 0
+                                                              }
+                                                            ],
+                                                            "dbHits": 608,
+                                                            "identifiers": [
+                                                              "anon_0",
+                                                              "category",
+                                                              "anon_2",
+                                                              "headphone"
+                                                            ],
+                                                            "operatorType": "Filter@neo4j",
+                                                            "rows": 608,
+                                                            "pageCacheHitRatio": 0.0,
+                                                            "pageCacheHits": 0
+                                                          }
+                                                        ],
+                                                        "dbHits": 608,
+                                                        "identifiers": [
+                                                          "anon_0",
+                                                          "category",
+                                                          "anon_2",
+                                                          "headphone"
+                                                        ],
+                                                        "operatorType": "CacheProperties@neo4j",
+                                                        "rows": 608,
+                                                        "pageCacheHitRatio": 0.0,
+                                                        "pageCacheHits": 0
+                                                      }
+                                                    ],
+                                                    "dbHits": 1824,
+                                                    "identifiers": [
+                                                      "anon_2",
+                                                      "anon_4",
+                                                      "anon_0",
+                                                      "anon_3",
+                                                      "category",
+                                                      "headphone"
+                                                    ],
+                                                    "operatorType": "Expand(All)@neo4j",
+                                                    "rows": 608,
+                                                    "pageCacheHitRatio": 0.0,
+                                                    "pageCacheHits": 0
+                                                  }
+                                                ],
+                                                "dbHits": 608,
+                                                "identifiers": [
+                                                  "anon_2",
+                                                  "anon_4",
+                                                  "anon_0",
+                                                  "anon_3",
+                                                  "category",
+                                                  "headphone"
+                                                ],
+                                                "operatorType": "Filter@neo4j",
+                                                "rows": 608,
+                                                "pageCacheHitRatio": 0.0,
+                                                "pageCacheHits": 0
+                                              }
+                                            ],
+                                            "dbHits": 27879,
+                                            "identifiers": [
+                                              "anon_2",
+                                              "anon_4",
+                                              "anon_0",
+                                              "anon_3",
+                                              "anon_5",
+                                              "category",
+                                              "o",
+                                              "headphone"
+                                            ],
+                                            "operatorType": "Expand(All)@neo4j",
+                                            "rows": 26551,
+                                            "pageCacheHitRatio": 0.0,
+                                            "pageCacheHits": 0
+                                          }
+                                        ],
+                                        "dbHits": 52550,
+                                        "identifiers": [
+                                          "anon_2",
+                                          "anon_4",
+                                          "anon_0",
+                                          "anon_3",
+                                          "anon_5",
+                                          "category",
+                                          "o",
+                                          "headphone"
+                                        ],
+                                        "operatorType": "Filter@neo4j",
+                                        "rows": 25999,
+                                        "pageCacheHitRatio": 0.0,
+                                        "pageCacheHits": 0
+                                      }
+                                    ],
+                                    "dbHits": 0,
+                                    "identifiers": [
+                                      "o",
+                                      "headphone_ids"
+                                    ],
+                                    "operatorType": "EagerAggregation@neo4j",
+                                    "rows": 24640,
+                                    "pageCacheHitRatio": 0.0,
+                                    "pageCacheHits": 0
+                                  }
+                                ],
+                                "dbHits": 24640,
+                                "identifiers": [
+                                  "o",
+                                  "headphone_ids"
+                                ],
+                                "operatorType": "CacheProperties@neo4j",
+                                "rows": 24640,
+                                "pageCacheHitRatio": 0.0,
+                                "pageCacheHits": 0
+                              }
+                            ],
+                            "dbHits": 114526,
+                            "identifiers": [
+                              "o",
+                              "headphone_ids",
+                              "anon_6",
+                              "anon_7"
+                            ],
+                            "operatorType": "Expand(All)@neo4j",
+                            "rows": 65246,
+                            "pageCacheHitRatio": 0.0,
+                            "pageCacheHits": 0
+                          }
+                        ],
+                        "dbHits": 65246,
+                        "identifiers": [
+                          "o",
+                          "headphone_ids",
+                          "anon_6",
+                          "anon_7"
+                        ],
+                        "operatorType": "Filter@neo4j",
+                        "rows": 65246,
+                        "pageCacheHitRatio": 0.0,
+                        "pageCacheHits": 0
+                      }
+                    ],
+                    "dbHits": 1986680,
+                    "identifiers": [
+                      "anon_7",
+                      "p",
+                      "anon_6",
+                      "o",
+                      "anon_8",
+                      "headphone_ids"
+                    ],
+                    "operatorType": "Expand(All)@neo4j",
+                    "rows": 65246,
+                    "pageCacheHitRatio": 0.0,
+                    "pageCacheHits": 0
+                  }
+                ],
+                "dbHits": 125983,
+                "identifiers": [
+                  "anon_7",
+                  "p",
+                  "anon_6",
+                  "o",
+                  "anon_8",
+                  "headphone_ids"
+                ],
+                "operatorType": "Filter@neo4j",
+                "rows": 41901,
+                "pageCacheHitRatio": 0.0,
+                "pageCacheHits": 0
+              }
+            ],
+            "dbHits": 46410,
+            "identifiers": [
+              "product_id",
+              "product_name",
+              "order_count"
+            ],
+            "operatorType": "EagerAggregation@neo4j",
+            "rows": 4948,
+            "pageCacheHitRatio": 0.0,
+            "pageCacheHits": 0
+          }
+        ],
+        "dbHits": 0,
+        "identifiers": [
+          "product_id",
+          "product_name",
+          "order_count"
+        ],
+        "operatorType": "Top@neo4j",
+        "rows": 3,
+        "pageCacheHitRatio": 0.0,
+        "pageCacheHits": 0
+      }
+    ],
+    "dbHits": 0,
+    "identifiers": [
+      "product_id",
+      "product_name",
+      "order_count"
+    ],
+    "operatorType": "ProduceResults@neo4j",
+    "rows": 3,
+    "pageCacheHitRatio": 0.0,
+    "pageCacheHits": 0
+  }
+}

@@ -60,13 +60,21 @@ docker compose down -v
 
 This deletes all loaded data, so reload afterward.
 
-Before loading Neo4j data, apply the constraints using the [graph model and setup instructions](docs/design/neo4j.md#apply-the-schema).
+The Neo4j loader applies the constraints from the [graph model](docs/design/neo4j.md).
 
 ### 3. Generate, load, query
 
-TODO: fill in as each piece is implemented.
+Run these commands from the repository root with the Python environment active and the databases running.
 
-3. Generate data: TODO
-4. Load data: TODO
-5. Run queries: TODO
-6. Run performance evaluation: TODO
+```sh
+python -m generator.generate_mysql
+python -m loaders.load_mysql
+python -m loaders.load_neo4j
+python -m perf.benchmark_mysql_neo4j
+```
+
+- The generator writes the six shared CSVs to `generator/output/` with the headers in `generator/sample/`. Sarah keeps `user_id = 1`. The full MySQL rows and dataset metadata go in `generator/output/mysql/`. The `as_of_utc` field in `dataset.json` is the timestamp to use when generating events for the same run.
+- The default dataset contains 10,000 users, 5,000 products, and 100,000 orders. Use `--seed` and `--as-of` to reproduce a run or `--users`, `--products`, and `--orders` for a smaller test.
+- Load MySQL into an empty schema. Neo4j reads the loaded MySQL rows in batches. Reapplying the Neo4j loader to the same data keeps the same nodes and relationships.
+- Task 12 is in `queries/q12_headphone_copurchase/query.cypher`. It counts distinct paid orders containing headphones and the candidate product. A headphone product can qualify if another headphone product was in the same order.
+- The benchmark runs each query three times and includes result retrieval in the timing. It saves results under `perf/results/` and plans under `perf/explain/`. Task 3 is included as a SQL baseline for the Redis version.
