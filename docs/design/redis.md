@@ -16,7 +16,9 @@ Redis stores user sessions, active carts, recently viewed products, and availabl
 
 Each session stores the user ID and device type. A user can have different sessions on different devices.
 
-Sessions with the same user ID can access the same active cart. We do not set a TTL for sessions to keep the design simple.
+Each session has a TTL of 30 minutes. When a session expires, the user needs to log in again.
+
+Sessions with the same user ID can access the same active cart. Since carts are linked to user IDs rather than session IDs, session expiration does not affect cart data.
 
 ## 3. Active Carts
 

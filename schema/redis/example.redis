@@ -4,6 +4,9 @@
 HSET session:project_test_tablet user_id 1 device_type tablet
 HSET session:project_test_laptop user_id 1 device_type laptop
 
+EXPIRE session:project_test_tablet 1800
+EXPIRE session:project_test_laptop 1800
+
 SET active_cart:1 3001
 HSET cart:3001:items 5001 2 5002 1
 

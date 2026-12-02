@@ -69,7 +69,7 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 
 ## 4. Session management
 
-Each login creates a session in Redis using `session:{session_id}`. It stores the user ID and device type. We do not set a TTL for sessions to keep the design simple.
+Each login creates a session in Redis using `session:{session_id}`. It stores the user ID and device type. Each session has a TTL of 30 minutes. When a session expires, the user needs to log in again, but the cart data is not affected.
 
 Each user can have one active cart. Redis stores the cart ID in `active_cart:{user_id}` and the cart items in `cart:{cart_id}:items`. The cart items are stored in a Hash, with variant IDs as fields and quantities as values.
 
@@ -132,7 +132,7 @@ flowchart LR
 
 ## 8. In-memory storage (Redis)
 
-Redis stores sessions, active carts, recently viewed products, and available stock. We do not set a TTL for sessions.
+Redis stores sessions, active carts, recently viewed products, and available stock. Sessions have a TTL of 30 minutes to remove old login sessions.
 
 Cart and stock data are first saved in MySQL and then updated in Redis. Recently viewed products are stored in a Sorted Set, with product IDs as members and Unix timestamps as scores. MongoDB keeps the full viewing history.
 
