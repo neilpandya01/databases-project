@@ -375,6 +375,40 @@ ORDER BY pv.quantity_available, pv.product_id, pv.variant_id;
 
 Code: `queries/q03_low_stock_variants/`
 
+### Task 4 - Fashion products available in blue or large
+
+The recursive category lookup includes fashion and its descendants. The query returns in-stock active variants that are blue or size large.
+
+```sql
+WITH RECURSIVE fashion_cats AS (
+  SELECT category_id
+  FROM categories
+  WHERE name = 'fashion'
+  UNION ALL
+  SELECT c.category_id
+  FROM categories c
+  INNER JOIN fashion_cats fc ON c.parent_category_id = fc.category_id
+)
+SELECT p.product_id, p.name, p.brand, pv.variant_id, pv.size, pv.color, pv.quantity_available
+FROM products p
+INNER JOIN fashion_cats fc ON p.category_id = fc.category_id
+INNER JOIN product_variants pv ON p.product_id = pv.product_id
+WHERE pv.is_active AND pv.quantity_available > 0 AND (LOWER(pv.color) = 'blue' OR LOWER(pv.size) = 'large')
+ORDER BY p.product_id, pv.variant_id;
+```
+
+First 5 of 2,469 rows.
+
+| Product ID | Product | Variant ID | Size | Color | Available |
+| --- | --- | --- | --- | --- | --- |
+| 1001 | Summer Dress | 5001 | medium | blue | 4 |
+| 1001 | Summer Dress | 5002 | large | white | 9 |
+| 1005 | Dress 1005 | 5007 | medium | blue | 15 |
+| 1005 | Dress 1005 | 5008 | large | white | 72 |
+| 1020 | Raincoat 1020 | 5024 | medium | blue | 78 |
+
+Query file `queries/q04_fashion_blue_or_large/query.sql`.
+
 ### Task 5 - Product page view counts
 
 We use a MongoDB aggregation pipeline to count view events for each product.
@@ -528,6 +562,193 @@ Sarah has eight search events and six different search terms.
 Code: `queries/q06_search_terms/`
 
 
+### Task 7 - Active cart details
+
+The query reports the last device, item quantity, and total based on the prices saved on each active cart. Empty carts return zero items and a zero total.
+
+```sql
+SELECT c.cart_id, MAX(c.user_id), MAX(c.last_device_type),
+    COALESCE(SUM(ci.quantity), 0) item_count,
+    COALESCE(SUM(ci.quantity * ci.unit_price), 0) total_amount
+FROM carts c
+LEFT JOIN cart_items ci ON c.cart_id = ci.cart_id
+WHERE c.status = 'active'
+GROUP BY c.cart_id
+ORDER BY c.cart_id;
+```
+
+First 5 of 1,667 rows.
+
+| Cart ID | User ID | Last device | Items | Total |
+| --- | --- | --- | --- | --- |
+| 3001 | 1 | laptop | 2 | 179.98 |
+| 3002 | 4448 | phone | 3 | 95.97 |
+| 3003 | 115 | tablet | 2 | 327.98 |
+| 3004 | 4832 | laptop | 2 | 153.98 |
+| 3005 | 4175 | laptop | 7 | 1144.93 |
+
+Query file `queries/q07_active_carts/query.sql`.
+
+### Task 8 - Sarah's orders
+
+The query returns one row per order item, including the captured payment method, shipping option, and order status. The eight rows represent five orders.
+
+```sql
+SET @sarah_id = (SELECT user_id FROM users WHERE first_name = 'Sarah' ORDER BY user_id LIMIT 1);
+
+SELECT o.order_id, o.placed_at, o.status order_status, p.name product_name,
+    pv.size, pv.color, oi.quantity, oi.unit_price, pm.method_type payment_method,
+    pm.brand_or_institution, pm.last4, pay.status payment_status, so.name shipping_option
+FROM orders o
+INNER JOIN order_items oi ON o.order_id = oi.order_id
+INNER JOIN product_variants pv ON oi.variant_id = pv.variant_id
+INNER JOIN products p ON pv.product_id = p.product_id
+INNER JOIN shipping_options so ON o.shipping_option_id = so.shipping_option_id
+LEFT JOIN payments pay ON o.order_id = pay.order_id AND pay.status = 'captured'
+LEFT JOIN payment_methods pm ON pay.payment_method_id = pm.payment_method_id
+WHERE o.user_id = @sarah_id
+ORDER BY o.placed_at, o.order_id, oi.order_item_id;
+```
+
+First 5 of 8 rows.
+
+| Order | Product | Size | Quantity | Payment | Shipping | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Wireless Headphones | — | 1 | credit_card | Overnight | delivered |
+| 2 | Summer Dress | large | 1 | credit_card | Standard | delivered |
+| 2 | Ceramic Vase | — | 1 | credit_card | Standard | delivered |
+| 3 | Ceramic Vase | — | 1 | credit_card | Expedited | delivered |
+| 4 | Summer Dress | medium | 1 | credit_card | Standard | delivered |
+
+Query file `queries/q08_sarah_orders/query.sql`.
+
+### Task 9 - Sarah's returns
+
+The query joins Sarah's orders to their return items and refunds. Her returned blue dress received a completed refund of $45.00 after a $4.99 restocking fee.
+
+```sql
+SET @sarah_id = (SELECT user_id FROM users WHERE first_name = 'Sarah' ORDER BY user_id LIMIT 1);
+
+SELECT p.name product_name, pv.size, pv.color, ri.resolution, r.status return_status,
+    rf.status refund_status, ri.refund_amount, ri.restocking_fee
+FROM orders o
+INNER JOIN returns r ON o.order_id = r.order_id
+INNER JOIN return_items ri ON r.return_id = ri.return_id
+INNER JOIN order_items oi ON ri.order_item_id = oi.order_item_id
+INNER JOIN product_variants pv ON oi.variant_id = pv.variant_id
+INNER JOIN products p ON pv.product_id = p.product_id
+LEFT JOIN refunds rf ON r.return_id = rf.return_id
+WHERE o.user_id = @sarah_id
+ORDER BY r.requested_at, r.return_id, ri.return_item_id;
+```
+
+1 row returned.
+
+| Product | Size | Color | Resolution | Return status | Refund status | Refund amount | Restocking fee |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Summer Dress | medium | blue | refund | completed | completed | 45.00 | 4.99 |
+
+Query file `queries/q09_sarah_returns/query.sql`.
+
+### Task 10 - Average time between Sarah's purchases
+
+The window function finds the previous purchase date. Sarah's five orders give four gaps, which average 69.5 days.
+
+```sql
+SET @sarah_id = (SELECT user_id FROM users WHERE first_name = 'Sarah' ORDER BY user_id LIMIT 1);
+
+WITH gaps AS (
+    SELECT placed_at, LAG(placed_at) OVER (ORDER BY placed_at) prev_placed_at
+    FROM orders
+    WHERE user_id = @sarah_id AND status <> 'cancelled'
+    ORDER BY placed_at
+)
+SELECT COUNT(prev_placed_at) gap_count, AVG(DATEDIFF(placed_at, prev_placed_at)) avg_days_between_purchases
+FROM gaps
+WHERE prev_placed_at IS NOT NULL;
+```
+
+1 row returned.
+
+| Purchase gaps | Average days |
+| --- | --- |
+| 4 | 69.5000 |
+
+Query file `queries/q10_avg_days_between_purchases/query.sql`.
+
+### Task 11 - Cart non-conversion rate
+
+The query measures carts created in the 30 days up to the dataset cutoff. A cart counts as unconverted when its status is active or abandoned at that cutoff.
+
+```sql
+SELECT COUNT(*) carts_created,
+    SUM(status <> 'converted') carts_not_converted,
+    ROUND(100 * SUM(status <> 'converted') / NULLIF(COUNT(*), 0), 2) pct_not_converted
+FROM carts
+WHERE created_at >= NOW() - INTERVAL 30 DAY;
+```
+
+1 row returned.
+
+| Carts created | Unconverted carts | Percent unconverted |
+| --- | --- | --- |
+| 14791 | 6667 | 45.07 |
+
+Query file `queries/q11_cart_abandonment/query.sql`.
+
+### Task 12 - Products bought with headphones
+
+The query follows the headphones category and its descendants to orders, then follows each matching order back to its products. It counts each qualifying order once per candidate product. A headphone product qualifies only when another headphone product is in the same order.
+
+```cypher
+MATCH (:Category {name: 'headphones'})<-[:SUBCATEGORY_OF*0..]-(category:Category)
+      <-[:IN_CATEGORY]-(headphone:Product)<-[:VARIANT_OF]-(:ProductVariant)
+      <-[:CONTAINS]-(o:Order)
+WHERE o.status IN ['paid', 'label_created', 'in_transit', 'delivered']
+WITH o, collect(DISTINCT headphone.product_id) AS headphone_ids
+MATCH (o)-[:CONTAINS]->(:ProductVariant)-[:VARIANT_OF]->(p:Product)
+WHERE size(headphone_ids) > 1 OR NOT p.product_id IN headphone_ids
+RETURN p.product_id AS product_id, p.name AS product_name, count(DISTINCT o.order_id) AS order_count
+ORDER BY order_count DESC, product_id ASC
+LIMIT 3;
+```
+
+3 rows returned.
+
+| Product ID | Product | Matching orders |
+| --- | --- | --- |
+| 1015 | Charging Cable 1015 | 712 |
+| 1056 | Charging Cable 1056 | 710 |
+| 1051 | Travel Case 1051 | 698 |
+
+Query file `queries/q12_headphone_copurchase/query.cypher`.
+
+### Task 13 - Time since each user's last purchase
+
+The query includes every user. The current SQL counts non-cancelled orders and uses the most recent of those orders for the days-since value. Users without such an order have a zero count and a NULL days-since value.
+
+```sql
+SELECT u.user_id,
+    COUNT(o.order_id) total_orders,
+    DATEDIFF(NOW(), MAX(o.placed_at)) days_since_last_purchase
+FROM users u
+LEFT JOIN orders o ON u.user_id = o.user_id AND o.status <> 'cancelled'
+GROUP BY u.user_id
+ORDER BY u.user_id;
+```
+
+First 5 of 10,000 rows.
+
+| User ID | Non-cancelled orders | Days since last purchase |
+| --- | --- | --- |
+| 1 | 5 | 22 |
+| 2 | 7 | 100 |
+| 3 | 5 | 2 |
+| 4 | 3 | 135 |
+| 5 | 5 | 32 |
+
+Query file `queries/q13_days_since_last_purchase/query.sql`.
+
 ## 12. Part 3 - Data generation and performance
 
 ### Dataset
@@ -548,6 +769,12 @@ We use the same seed and dataset time across all databases.
 | Carts | 106,667 |
 | Product attribute documents | 5,000 |
 | User behavior events | 850,000 |
+
+### MySQL and Neo4j data generation and loading
+
+The MySQL generator creates the catalog and transaction records, then exports six shared CSVs for MongoDB and Redis. Sarah keeps user ID 1 across all stores. The generated MySQL history includes her five orders, a headphone purchase, a return, and shopping carts associated with a tablet and a laptop.
+
+The MySQL loader inserts the generated rows in foreign-key order. The Neo4j loader reads the loaded MySQL data and reuses the same IDs for users, categories, products, variants, and orders. It loaded 7,535 variant nodes and 246,116 order-item relationships. Task 12's three products and counts also matched an independent MySQL calculation.
 
 ### MongoDB data generation
 
@@ -675,3 +902,35 @@ We did not add more indexes or change the schemas because all five queries meet 
 Full timing results: `perf/results/mongo_redis.json`
 
 Execution plans: `perf/explain/mongo_redis.json`
+
+### MySQL and Neo4j performance tests
+
+The runs below used MySQL 8.0.44 and Neo4j 5.20.0 Community Edition on macOS. Both stores used the dataset above. Each timing includes query execution and retrieval of all results. The plans were collected separately using MySQL `EXPLAIN FORMAT=JSON` and Neo4j `PROFILE`.
+
+| Task | Database | Run 1 (ms) | Run 2 (ms) | Run 3 (ms) | Median (ms) | Rows |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | MySQL | 12.236 | 11.754 | 11.568 | 11.754 | 2,469 |
+| 7 | MySQL | 7.391 | 6.226 | 6.217 | 6.226 | 1,667 |
+| 8 | MySQL | 0.652 | 0.518 | 0.475 | 0.518 | 8 |
+| 9 | MySQL | 6.473 | 5.374 | 5.281 | 5.374 | 1 |
+| 10 | MySQL | 0.433 | 0.303 | 0.300 | 0.303 | 1 |
+| 11 | MySQL | 14.417 | 13.681 | 8.290 | 13.681 | 1 |
+| 12 | Neo4j | 496.682 | 141.139 | 132.592 | 141.139 | 3 |
+| 13 | MySQL | 62.459 | 61.408 | 55.665 | 61.408 | 10,000 |
+
+All eight tasks met the two-second target. Task 12 had the highest median in this group at 141.139 ms.
+
+### MySQL and Neo4j execution plans
+
+| Task | Execution plan |
+| --- | --- |
+| 4 | MySQL finds fashion through the category name index, walks the tree using `ix_categories_parent`, and joins products and variants by their category and product indexes. |
+| 7 | `ix_carts_status` selects active carts. `uq_cart_items_cart_variant` supplies the line items by cart ID. |
+| 8 | `ix_orders_user_placed` selects Sarah's orders. Indexed lookups retrieve shipping options, captured payments, and order items. |
+| 9 | MySQL scans `return_items` and `refunds`. It uses primary-key lookups for the related returns, orders, order items, variants, and products. |
+| 10 | `ix_orders_user_placed` selects Sarah's orders for the window calculation. MySQL then aggregates the purchase gaps. |
+| 11 | `ix_carts_created_at` provides a range scan over the 30-day window. |
+| 12 | Neo4j starts with a unique index seek on `Category.name`, expands the category and order relationships, then aggregates distinct orders and returns the top three products. |
+| 13 | MySQL walks the users' primary index and looks up their orders through `ix_orders_user_placed`. |
+
+The benchmark files include all three runs, sample rows, and the full plans. [Timing results](https://github.com/neilpandya01/databases-project/blob/884bf36f168d03886402cc4ed8ab6da2d7e4bce9/perf/results/mysql_neo4j.json) · [Execution plans](https://github.com/neilpandya01/databases-project/blob/884bf36f168d03886402cc4ed8ab6da2d7e4bce9/perf/explain/mysql_neo4j.json)
