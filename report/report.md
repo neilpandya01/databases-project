@@ -31,7 +31,7 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 
 ## 2. ERD (relational design)
 
-> **[Figure placeholder: relational ERD in crow's foot notation]**
+![Relational ERD in crow's foot notation](figures/erd.png)
 
 ## 3. Varying product attributes and product variants
 
@@ -94,21 +94,7 @@ At checkout, the order is created from the cart in MySQL. The cart is marked as 
 
 ## 6. Data flow
 
-```mermaid
-flowchart LR
-    Client[Client] --> API[Application layer]
-    Client <-. "1 card in, token back" .-> Pay[Payment provider]
-    API <-- "2 charge / refund" --> Pay
-
-    API <-- "3 fast data" --> Redis[(Redis)]
-    API <-- "4 transactional data" --> MySQL[(MySQL)]
-    API <-- "5 attributes, events" --> Mongo[(MongoDB)]
-    Neo4j[(Neo4j)] -- "8 recommendations" --> API
-
-    MySQL -- "6 sync / rebuild" --> Redis
-    Mongo -- "6 rebuild" --> Redis
-    MySQL -- "7 batch load" --> Neo4j
-```
+![Data flow between the relational and non-relational stores](figures/dataflow.png)
 
 | # | From → To | Data |
 |---|---|---|
@@ -149,7 +135,7 @@ No payment data goes to Redis, MongoDB or Neo4j.
 | Challenge | Mitigation |
 |---|---|
 | **Payment data security (PCI DSS).** | Full card numbers, CVV and bank account numbers are never stored or logged. The browser sends card details directly to the payment provider, which returns a **token** (`provider_token`). Our database keeps only the token, `last4`, brand or institution, and expiry, plus the provider's transaction and refund ids. Because card data never reaches our servers, PCI scope is reduced. Connections use TLS, payment data is encrypted at rest, accounts have least-privilege access, and payment fields never go into Redis, MongoDB or Neo4j. |
-| **Cross-store consistency.** Four stores, no distributed transactions. | MySQL is the source of truth for transactional data and provides shared IDs (`user_id`, `product_id`, `variant_id`, `cart_id`). MongoDB stores product attributes and behavior events. Cart and stock changes are saved in MySQL first and then updated in Redis. Product views update Redis first, followed by an asynchronous write to MongoDB. Periodic checks compare stock counts and cart data. Redis caches and Neo4j can be rebuilt from the primary stores. Queries across stores use shared IDs (`product_id IN (...)`). |
+| **Cross-store consistency.** Four stores, no distributed transactions. | MySQL is the source of truth for transactional data and provides shared IDs (`user_id`, `product_id`, `variant_id`, `cart_id`). MongoDB stores product attributes and behavior events. Sessions exist only in Redis. Cart and stock changes are saved in MySQL first and then updated in Redis. Product views update Redis first, followed by an asynchronous write to MongoDB. Sync jobs are retryable and periodic checks compare stock counts and cart data. Redis caches and Neo4j can be rebuilt from the primary stores. Queries across stores use shared IDs (`product_id IN (...)`). |
 | **Concurrent updates and application-enforced rules.** Overselling at checkout. Returned units must not exceed purchased units, and refunds must not exceed the payment. | Stock is reserved inside the MySQL transaction, guarded by `CHECK (reserved <= on_hand)`. The return and refund limits are checked in one service layer using `SELECT ... FOR UPDATE` on the parent row, with audit queries to detect violations. |
 | **Event volume growth** in MongoDB. | Add indexes for the queries we run. If it grows further, keep running totals for counts, delete old raw events, and split data across servers by user. |
 | **PII and privacy.** | Store only what is needed. Passwords are stored as hashes. Email, phone and addresses stay in MySQL only. Behavior events and the graph use `user_id` only. |
@@ -224,7 +210,7 @@ Join cost grows with each hop and table size. Traversal cost depends only on the
 
 The graph is derived from MySQL and uses the same integer IDs, so a node can always be matched to its MySQL row. It mirrors the purchase path of the relational schema.
 
-> **[Figure placeholder: graph model diagram.]**
+![Graph model](figures/graph_model.png)
 
 **Nodes**
 

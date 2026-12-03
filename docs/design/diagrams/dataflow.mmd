@@ -1,0 +1,13 @@
+flowchart LR
+    Client[Client] --> API[Application layer]
+    Client <-. "1 card in, token back" .-> Pay[Payment provider]
+    API <-- "2 charge / refund" --> Pay
+
+    API <-- "3 fast data" --> Redis[(Redis)]
+    API <-- "4 transactional data" --> MySQL[(MySQL)]
+    API <-- "5 attributes, events" --> Mongo[(MongoDB)]
+    Neo4j[(Neo4j)] -- "8 recommendations" --> API
+
+    MySQL -- "6 sync / rebuild" --> Redis
+    Mongo -- "6 rebuild" --> Redis
+    MySQL -- "7 batch load" --> Neo4j
