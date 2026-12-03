@@ -46,12 +46,14 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 ### Choice: hybrid, with a document store for attributes
 
 - **MySQL** holds the core product data (id, name, category, brand), the variant axes (size, color), price, and stock. These are the fields that queries filter on, that orders reference, and that need transactional integrity.
-- **MongoDB** `product_attributes` is one collection for all categories, with one document per product. `product_id` (from MySQL) is required and has a unique index. `attributes` is a free-form object whose fields depend on the category. A `$jsonSchema` validator enforces only these two fields.
+- **MongoDB** `product_attributes` is one collection for all categories, with one document per product. `product_id` (from MySQL) is required and has a unique index. `attributes` is a free-form object whose fields depend on the category. A `$jsonSchema` validator requires these two fields and checks their types.
+
+Example documents:
 
 ```json
-{ "product_id": 1042, "attributes": { "battery_life_hours": 30, "connectivity": ["bluetooth 5.3", "wired"], "weight_g": 250, "noise_cancellation": true } }
-{ "product_id": 2210, "attributes": { "material": "linen", "sleeve_length": "short", "care": ["machine wash cold"] } }
-{ "product_id": 3305, "attributes": { "dimensions_cm": { "h": 32, "w": 14, "d": 14 }, "material": "ceramic", "weight_g": 900, "care": "hand wash" } }
+{ "product_id": 1002, "attributes": { "battery_life_hours": 30, "connectivity": ["Bluetooth", "3.5mm"], "weight_grams": 250, "noise_cancellation": true } }
+{ "product_id": 1001, "attributes": { "material": "polyester", "sleeve_length": "sleeveless", "care_instructions": "machine wash" } }
+{ "product_id": 1003, "attributes": { "dimensions_cm": { "height": 32, "width": 14 }, "material": "ceramic", "weight_grams": 900, "care_instructions": "hand wash" } }
 ```
 
 **Why.** The attribute sets are large and different for each category. A document store can hold that variety without migrations, and each product page needs a single fetch. Anything that needs transactions, constraints or joins stays in MySQL. This avoids table-per-category complexity, and it avoids loading wide JSON blobs into MySQL's hot product rows.
@@ -156,10 +158,10 @@ Event types are `view`, `search`, `click`, `cart_add`, `cart_remove` and `cart_u
 
 | Index | Supports |
 |---|---|
-| `(user_id, event_type, timestamp desc)` | Sarah's last five viewed products (Task 2) and her search terms in the past 30 days (Task 6) |
+| `(user_id, event_type, timestamp desc)` | Search history (Task 6) and recent view history for rebuilding a user's Redis cache |
 | `(event_type, product_id)` | Page-view counts per product (Task 5) |
 
-Search time-of-day buckets (night, morning, afternoon, evening) are computed in an aggregation with `$hour`. Timestamps are stored in UTC, so the aggregation must convert to the user's local time zone first.
+Search time-of-day buckets (night, morning, afternoon, evening) are computed using `$hour`. All timestamps are stored in UTC. We use `America/Chicago` as the assumed local timezone for Task 6.
 
 **Relationship to the other stores.**
 
