@@ -752,25 +752,27 @@ Query file `queries/q12_headphone_copurchase/query.cypher`.
 
 ### Task 13 - Time since each user's last purchase
 
-The query includes every user. The current SQL counts non-cancelled orders and uses the most recent of those orders for the days-since value. Users without such an order have a zero count and a NULL days-since value.
+The query returns one row per user and counts every order, including pending and cancelled orders. Purchase recency uses the latest order with a paid or fulfillment status. Users who have never made a purchase have a NULL days-since value.
 
 ```sql
 SELECT u.user_id,
     COUNT(o.order_id) total_orders,
-    DATEDIFF(NOW(), MAX(o.placed_at)) days_since_last_purchase
+    DATEDIFF(NOW(), MAX(CASE
+        WHEN o.status IN ('paid', 'label_created', 'in_transit', 'delivered') THEN o.placed_at
+    END)) days_since_last_purchase
 FROM users u
-LEFT JOIN orders o ON u.user_id = o.user_id AND o.status <> 'cancelled'
+LEFT JOIN orders o ON u.user_id = o.user_id
 GROUP BY u.user_id
 ORDER BY u.user_id;
 ```
 
-First 5 of 10,000 rows.
+First 5 of 10,000 rows. Across all users, the order counts sum to 100,000.
 
-| User ID | Non-cancelled orders | Days since last purchase |
+| User ID | Total orders | Days since last purchase |
 | --- | --- | --- |
 | 1 | 5 | 22 |
-| 2 | 7 | 100 |
-| 3 | 5 | 2 |
+| 2 | 8 | 100 |
+| 3 | 6 | 2 |
 | 4 | 3 | 135 |
 | 5 | 5 | 32 |
 
@@ -943,7 +945,7 @@ The runs below used MySQL 8.0.44 and Neo4j 5.20.0 Community Edition on macOS. Bo
 | 10 | MySQL | 0.433 | 0.303 | 0.300 | 0.303 | 1 |
 | 11 | MySQL | 14.417 | 13.681 | 8.290 | 13.681 | 1 |
 | 12 | Neo4j | 496.682 | 141.139 | 132.592 | 141.139 | 3 |
-| 13 | MySQL | 62.459 | 61.408 | 55.665 | 61.408 | 10,000 |
+| 13 | MySQL | 70.111 | 68.959 | 69.778 | 69.778 | 10,000 |
 
 All eight tasks met the two-second target. Task 12 had the highest median in this group at 141.139 ms.
 
@@ -960,4 +962,4 @@ All eight tasks met the two-second target. Task 12 had the highest median in thi
 | 12 | Neo4j starts with a unique index seek on `Category.name`, expands the category and order relationships, then aggregates distinct orders and returns the top three products. |
 | 13 | MySQL walks the users' primary index and looks up their orders through `ix_orders_user_placed`. |
 
-The benchmark files include all three runs, sample rows, and the full plans. [Timing results](https://github.com/neilpandya01/databases-project/blob/884bf36f168d03886402cc4ed8ab6da2d7e4bce9/perf/results/mysql_neo4j.json) · [Execution plans](https://github.com/neilpandya01/databases-project/blob/884bf36f168d03886402cc4ed8ab6da2d7e4bce9/perf/explain/mysql_neo4j.json)
+The benchmark files include all three runs, sample rows, and the full plans. [Timing results](../perf/results/mysql_neo4j.json) · [Execution plans](../perf/explain/mysql_neo4j.json)

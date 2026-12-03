@@ -986,7 +986,7 @@
     "query_block": {
       "select_id": 1,
       "cost_info": {
-        "query_cost": "36529.76"
+        "query_cost": "35539.57"
       },
       "ordering_operation": {
         "using_filesort": false,
@@ -1007,14 +1007,14 @@
                   "user_id"
                 ],
                 "key_length": "8",
-                "rows_examined_per_scan": 10056,
-                "rows_produced_per_join": 10056,
+                "rows_examined_per_scan": 10053,
+                "rows_produced_per_join": 10053,
                 "filtered": "100.00",
                 "using_index": true,
                 "cost_info": {
                   "read_cost": "24.25",
-                  "eval_cost": "1005.60",
-                  "prefix_cost": "1029.85",
+                  "eval_cost": "1005.30",
+                  "prefix_cost": "1029.55",
                   "data_read_per_join": "28M"
                 },
                 "used_columns": [
@@ -1035,15 +1035,15 @@
                 ],
                 "key_length": "8",
                 "ref": [
-                  "ecommerce_part3.u.user_id"
+                  "ecommerce_q13.u.user_id"
                 ],
-                "rows_examined_per_scan": 10,
-                "rows_produced_per_join": 101428,
+                "rows_examined_per_scan": 9,
+                "rows_produced_per_join": 98600,
                 "filtered": "100.00",
                 "cost_info": {
-                  "read_cost": "25357.08",
-                  "eval_cost": "10142.83",
-                  "prefix_cost": "36529.76",
+                  "read_cost": "24650.01",
+                  "eval_cost": "9860.01",
+                  "prefix_cost": "35539.57",
                   "data_read_per_join": "6M"
                 },
                 "used_columns": [
@@ -1051,8 +1051,7 @@
                   "user_id",
                   "status",
                   "placed_at"
-                ],
-                "attached_condition": "<if>(is_not_null_compl(o), (`ecommerce_part3`.`o`.`status` <> 'cancelled'), true)"
+                ]
               }
             }
           ]

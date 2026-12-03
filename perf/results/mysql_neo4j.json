@@ -336,11 +336,11 @@
     },
     "q13_days_since_last_purchase": {
       "seconds": [
-        0.062459,
-        0.061408,
-        0.055665
+        0.070111,
+        0.068959,
+        0.069778
       ],
-      "median_seconds": 0.061408,
+      "median_seconds": 0.069778,
       "row_count": 10000,
       "sample_rows": [
         {
@@ -350,12 +350,12 @@
         },
         {
           "user_id": 2,
-          "total_orders": 7,
+          "total_orders": 8,
           "days_since_last_purchase": 100
         },
         {
           "user_id": 3,
-          "total_orders": 5,
+          "total_orders": 6,
           "days_since_last_purchase": 2
         },
         {
