@@ -1,0 +1,12 @@
+flowchart LR
+    U(["User<br/>user_id"])
+    O(["Order<br/>order_id, placed_at, status"])
+    V(["ProductVariant<br/>variant_id"])
+    P(["Product<br/>product_id, name"])
+    C(["Category<br/>category_id, name"])
+
+    U -- "PLACED" --> O
+    O -- "CONTAINS<br/>order_item_id, quantity" --> V
+    V -- "VARIANT_OF" --> P
+    P -- "IN_CATEGORY" --> C
+    C -- "SUBCATEGORY_OF" --> C

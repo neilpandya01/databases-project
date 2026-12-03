@@ -31,7 +31,7 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 
 ## 2. ERD (relational design)
 
-> **[Figure placeholder: relational ERD in crow's foot notation]**
+![Relational ERD in crow's foot notation](figures/erd.png)
 
 ## 3. Varying product attributes and product variants
 
@@ -86,21 +86,7 @@ Each login creates a session in Redis, stored as `session:{session_id}` with the
 
 ## 6. Data flow
 
-```mermaid
-flowchart LR
-    Client[Client] --> API[Application layer]
-    Client <-. "1 card in, token back" .-> Pay[Payment provider]
-    API <-- "2 charge / refund" --> Pay
-
-    API <-- "3 fast data" --> Redis[(Redis)]
-    API <-- "4 transactional data" --> MySQL[(MySQL)]
-    API <-- "5 attributes, events" --> Mongo[(MongoDB)]
-    Neo4j[(Neo4j)] -- "8 recommendations" --> API
-
-    MySQL -- "6 sync / rebuild" --> Redis
-    Mongo -- "6 rebuild" --> Redis
-    MySQL -- "7 batch load" --> Neo4j
-```
+![Data flow between the relational and non-relational stores](figures/dataflow.png)
 
 | # | From → To | Data |
 |---|---|---|
@@ -197,7 +183,7 @@ Join cost grows with each hop and table size. Traversal cost depends only on the
 
 The graph is derived from MySQL and uses the same integer IDs, so a node can always be matched to its MySQL row. It mirrors the purchase path of the relational schema.
 
-> **[Figure placeholder: graph model diagram.]**
+![Graph model](figures/graph_model.png)
 
 **Nodes**
 
