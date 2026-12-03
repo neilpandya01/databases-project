@@ -204,3 +204,266 @@ The graph is derived from MySQL and uses the same integer IDs, so a node can alw
 | `ProductVariant` | `VARIANT_OF` | `Product` | `product_variants.product_id`. Each variant belongs to one product. |
 | `Product` | `IN_CATEGORY` | `Category` | `products.category_id`. Each product has one category. |
 | `Category` (child) | `SUBCATEGORY_OF` | `Category` (parent) | `categories.parent_category_id`, when present. |
+
+
+## 11. Part 2 - Queries
+
+### Task 1 - Fashion products
+
+We use a recursive CTE in MySQL to find products in the fashion category and its subcategories. MySQL returns the basic product information, sizes, and colors.
+
+We then read the product attributes from MongoDB and combine the results in Python using `product_id`.
+
+The query returns 1,268 products with 3,803 variants.
+
+Sample results:
+
+| Product ID | Product Name | Category | Size | Color | Material |
+|---|---|---|---|---|---|
+| 1001 | Summer Dress | fashion | medium | blue | polyester |
+| 1001 | Summer Dress | fashion | large | white | polyester |
+| 1005 | Dress 1005 | fashion | small | black | polyester |
+
+The full results also include other attributes, such as fit, pattern, season, and care instructions.
+
+Code: `queries/q01_fashion_products/`
+
+### Task 2 - Recently viewed products
+
+We use the Sorted Set `recent_views:1` in Redis to find Sarah's five most recently viewed products within the past six months.
+
+Each product appears only once in the Sorted Set. Its score is the time of its last view.
+
+We use MySQL to get the product names and brands.
+
+Results:
+
+| Product ID | Product Name | Last Viewed (UTC) |
+|---|---|---|
+| 1002 | Wireless Headphones | 2026-12-01 20:00:12 |
+| 1020 | Raincoat 1020 | 2026-11-29 14:00:12 |
+| 1073 | Earbuds 1073 | 2026-11-22 02:00:12 |
+| 1008 | Studio Headphones 1008 | 2026-11-18 20:00:12 |
+| 1003 | Ceramic Vase | 2026-11-12 14:00:12 |
+
+Code: `queries/q02_recent_views/`
+
+### Task 3 - Low-stock variants (Redis version)
+
+We first read all active product variants from MySQL.
+
+We use MGET in Redis to read their available stock. Python selects the variants with less than five units available and sorts them by stock quantity, product ID, and variant ID.
+
+The query returns 647 variants.
+
+Sample results:
+
+| Variant ID | Product Name | Size | Color | Available Stock |
+|---|---|---|---|---|
+| 5044 | Tee 1029 | large | white | 0 |
+| 5072 | Sweater 1046 | medium | blue | 0 |
+| 5162 | Skillet 1109 | N/A | black | 0 |
+| 5174 | Mixing Bowl 1119 | N/A | white | 0 |
+| 5219 | Sweater 1148 | small | black | 0 |
+
+We also test the MySQL-only version to compare the performance.
+
+Code: `queries/q03_low_stock_variants/`
+
+### Task 5 - Product page view counts
+
+We use a MongoDB aggregation pipeline to count view events for each product.
+
+We use `$match` to select view events and `$group` to count them by `product_id`.
+
+We combine the counts with product names from MySQL. Products with no views have a count of zero.
+
+The query returns all 5,000 products, sorted by view count.
+
+Top five results:
+
+| Product ID | Product Name | View Count |
+|---|---|---|
+| 5652 | Wireless Headphones 5652 | 70 |
+| 5108 | Skillet 5108 | 66 |
+| 4273 | Yoga Mat 4273 | 65 |
+| 4663 | Monitor 4663 | 64 |
+| 5011 | Speaker 5011 | 63 |
+
+Code: `queries/q05_page_view_counts/`
+
+### Task 6 - Sarah's search terms
+
+We use MongoDB to find Sarah's search events within the past 30 days.
+
+The aggregation uses `$hour` and `$switch` to divide the events into four time periods. We use America/Chicago as the assumed local timezone.
+
+- Night: 00:00-05:59
+- Morning: 06:00-11:59
+- Afternoon: 12:00-17:59
+- Evening: 18:00-23:59
+
+Results:
+
+| Search Term | Frequency | Night | Morning | Afternoon | Evening |
+|---|---|---|---|---|---|
+| headphones | 3 | 0 | 0 | 2 | 1 |
+| ceramic vase | 1 | 0 | 1 | 0 | 0 |
+| earbuds | 1 | 0 | 0 | 0 | 1 |
+| raincoat | 1 | 0 | 1 | 0 | 0 |
+| summer dress | 1 | 1 | 0 | 0 | 0 |
+| wireless headphones | 1 | 1 | 0 | 0 | 0 |
+| Total | 8 | 2 | 2 | 2 | 2 |
+
+Sarah has eight search events and six different search terms.
+
+Code: `queries/q06_search_terms/`
+
+
+## 12. Part 3 - Data generation and performance
+
+### Dataset
+
+We use the same seed and dataset time across all databases.
+
+- Seed: 42
+- Start time: 2025-12-02 21:50:14 UTC
+- End time: 2026-12-02 21:50:14 UTC
+- Sarah's user ID: 1
+
+| Data | Count |
+|---|---:|
+| Users | 10,000 |
+| Products | 5,000 |
+| Product variants | 7,535 |
+| Orders | 100,000 |
+| Carts | 106,667 |
+| Product attribute documents | 5,000 |
+| User behavior events | 850,000 |
+
+### MongoDB data generation
+
+We use the shared product IDs from MySQL to generate product attributes.
+
+Different product categories have different attributes. For example, fashion products have material and fit, while headphones have battery life and connectivity.
+
+We generate user behavior events over one year. A session can contain searches, clicks, product views, and cart actions.
+
+We also generate cart events based on the MySQL cart data. The final item quantities match the quantities in MySQL.
+
+| Event Type | Count |
+|---|---:|
+| view | 201,758 |
+| click | 201,758 |
+| search | 115,293 |
+| cart_add | 254,480 |
+| cart_update | 38,305 |
+| cart_remove | 38,406 |
+| Total | 850,000 |
+
+We use a validator to check IDs, timestamps, sessions, cart quantities, and Sarah's behavior events.
+
+### Redis data loading
+
+We use the MySQL CSV files and MongoDB events to load Redis.
+
+| Data | Count |
+|---|---:|
+| Stock keys | 7,535 |
+| Active carts | 1,667 |
+| Recent view Sorted Sets | 9,981 |
+| Recent view members | 200,860 |
+| Active sessions at load time | 25 |
+
+Each recent view member stores the latest view time for one product.
+
+Session keys have a TTL. The number of active sessions decreases as the keys expire.
+
+All databases use the same shared IDs.
+
+
+### MongoDB and Redis performance tests
+
+We tested the queries on Windows with the following versions:
+
+| Product | Version |
+|---|---|
+| Python | 3.13 |
+| MySQL | 8.4.11 |
+| MongoDB | 8.0.38 |
+| Redis | 8.10.3 |
+
+We ran each query three times and used the median time.
+
+The measured time includes database queries, reading all results, and processing the results in Python.
+
+We did not count the time for database connections, printing, or explain commands.
+
+All times in the following table are in milliseconds.
+
+| Task | Database | Run 1 | Run 2 | Run 3 | Median | Rows |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | MySQL + MongoDB | 39.241 | 38.521 | 36.664 | 38.521 | 3,803 |
+| 2 | MySQL + Redis | 2.150 | 2.694 | 1.317 | 2.150 | 5 |
+| 3 | MySQL + Redis | 61.291 | 53.734 | 65.915 | 61.291 | 647 |
+| 3 (SQL baseline) | MySQL | 6.127 | 5.975 | 6.403 | 6.127 | 647 |
+| 5 | MySQL + MongoDB | 137.305 | 152.039 | 116.061 | 137.305 | 5,000 |
+| 6 | MongoDB | 1.390 | 0.992 | 1.570 | 1.390 | 6 |
+
+All tested queries finished within two seconds.
+
+### Execution plans
+
+**Task 1**
+
+MySQL uses indexes on categories, products, and product variants.
+
+MongoDB uses the unique index on `product_id`. It examines 2,225 index keys and 1,268 documents. It returns 1,268 documents.
+
+**Task 2**
+
+Redis uses ZREVRANGEBYSCORE to find the five most recently viewed products.
+
+Sarah's Sorted Set contains 21 members. MySQL uses the primary key index to find the five products.
+
+**Task 3**
+
+The Redis version reads 7,535 active variants from MySQL and uses MGET to read their stock quantities.
+
+The MySQL-only version uses the `ix_variants_available` index to find low-stock variants.
+
+Both versions return 647 rows, and their first five results are the same.
+
+**Task 5**
+
+MongoDB uses the `event_type_1_product_id_1` index.
+
+It examines 201,758 index keys and zero documents. The index contains the fields needed for the aggregation, so MongoDB does not need to read the full documents.
+
+**Task 6**
+
+MongoDB uses the `user_id_1_event_type_1_timestamp_-1` index.
+
+It examines only eight index keys and eight documents out of 850,000 events. These events are grouped into six search terms.
+
+### Performance discussion
+
+All five MongoDB and Redis queries meet the two-second performance target.
+
+Task 5 takes the most time because it counts view events across all products. However, its compound index allows MongoDB to count the events without reading the full documents.
+
+The MySQL-only version of Task 3 is about ten times faster than the Redis version.
+
+The Redis version needs to read all active variants from MySQL, read stock values from Redis, and filter the results in Python.
+
+The MySQL version can filter low-stock variants directly using an index.
+
+This shows that Redis is useful for reading the stock of a specific variant, but it is not always faster for queries across all products.
+
+We kept both implementations to show this difference.
+
+We did not add more indexes or change the schemas because all five queries meet the performance target.
+
+Full timing results: `perf/results/mongo_redis.json`
+
+Execution plans: `perf/explain/mongo_redis.json`
