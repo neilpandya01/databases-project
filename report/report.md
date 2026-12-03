@@ -214,6 +214,49 @@ We use a recursive CTE in MySQL to find products in the fashion category and its
 
 We then read the product attributes from MongoDB and combine the results in Python using `product_id`.
 
+**MySQL query:**
+
+```sql
+WITH RECURSIVE fashion_cats AS (
+    SELECT category_id, name
+    FROM categories
+    WHERE name = 'fashion'
+
+    UNION ALL
+
+    SELECT c.category_id, c.name
+    FROM categories c
+    INNER JOIN fashion_cats fc
+        ON c.parent_category_id = fc.category_id
+)
+
+SELECT
+    p.product_id,
+    p.name AS product_name,
+    p.brand,
+    fc.name AS category,
+    pv.variant_id,
+    pv.size,
+    pv.color
+FROM products p
+INNER JOIN fashion_cats fc
+    ON p.category_id = fc.category_id
+INNER JOIN product_variants pv
+    ON p.product_id = pv.product_id
+ORDER BY p.product_id, pv.variant_id;
+```
+
+**MongoDB query:**
+
+```python
+documents = mongo.product_attributes.find(
+    {"product_id": {"$in": list(product_ids)}},
+    {"_id": 0},
+)
+```
+
+The product IDs come from the MySQL query.
+
 The query returns 1,268 products with 3,803 variants.
 
 Sample results:
@@ -236,6 +279,31 @@ Each product appears only once in the Sorted Set. Its score is the time of its l
 
 We use MySQL to get the product names and brands.
 
+**Redis query:**
+
+```python
+recent_views = redis_client.zrevrangebyscore(
+    f"recent_views:{user_id}",
+    end.timestamp(),
+    start.timestamp(),
+    start=0,
+    num=5,
+    withscores=True,
+)
+```
+
+The start and end times define the six-month period.
+
+**MySQL query:**
+
+```sql
+SELECT product_id, name AS product_name, brand
+FROM products
+WHERE product_id IN (%s, %s, %s, %s, %s);
+```
+
+The product IDs come from Redis. Python keeps the order returned by Redis.
+
 Results:
 
 | Product ID | Product Name | Last Viewed (UTC) |
@@ -254,6 +322,32 @@ We first read all active product variants from MySQL.
 
 We use MGET in Redis to read their available stock. Python selects the variants with less than five units available and sorts them by stock quantity, product ID, and variant ID.
 
+**MySQL query:**
+
+```sql
+SELECT pv.variant_id, pv.product_id,
+       p.name AS product_name,
+       pv.sku, pv.size, pv.color
+FROM product_variants pv
+INNER JOIN products p
+    ON pv.product_id = p.product_id
+WHERE pv.is_active
+ORDER BY pv.product_id, pv.variant_id;
+```
+
+**Redis query:**
+
+```python
+keys = []
+
+for variant in variants:
+    keys.append(f"stock:{variant['variant_id']}")
+
+quantities = redis_client.mget(keys)
+```
+
+Python reads the stock quantities from Redis and keeps the variants with less than five units.
+
 The query returns 647 variants.
 
 Sample results:
@@ -268,6 +362,17 @@ Sample results:
 
 We also test the MySQL-only version to compare the performance.
 
+**MySQL-only query:**
+
+```sql
+SELECT pv.variant_id, pv.product_id, p.name product_name,
+       pv.sku, pv.size, pv.color, pv.quantity_available
+FROM product_variants pv
+INNER JOIN products p ON pv.product_id = p.product_id
+WHERE pv.is_active AND pv.quantity_available < 5
+ORDER BY pv.quantity_available, pv.product_id, pv.variant_id;
+```
+
 Code: `queries/q03_low_stock_variants/`
 
 ### Task 5 - Product page view counts
@@ -277,6 +382,30 @@ We use a MongoDB aggregation pipeline to count view events for each product.
 We use `$match` to select view events and `$group` to count them by `product_id`.
 
 We combine the counts with product names from MySQL. Products with no views have a count of zero.
+
+**MongoDB query:**
+
+```python
+PIPELINE = [
+    {"$match": {"event_type": "view"}},
+    {
+        "$group": {
+            "_id": "$product_id",
+            "view_count": {"$sum": 1},
+        }
+    },
+]
+
+documents = mongo.user_events.aggregate(PIPELINE)
+```
+
+**MySQL query:**
+
+```sql
+SELECT product_id, name AS product_name
+FROM products
+ORDER BY product_id;
+```
 
 The query returns all 5,000 products, sorted by view count.
 
@@ -302,6 +431,85 @@ The aggregation uses `$hour` and `$switch` to divide the events into four time p
 - Morning: 06:00-11:59
 - Afternoon: 12:00-17:59
 - Evening: 18:00-23:59
+
+**MongoDB query:**
+
+```python
+start = end - timedelta(days=30)
+
+pipeline = [
+    {
+        "$match": {
+            "user_id": user_id,
+            "event_type": "search",
+            "timestamp": {
+                "$gte": start,
+                "$lte": end,
+            },
+        }
+    },
+    {
+        "$project": {
+            "search_term": 1,
+            "hour": {
+                "$hour": {
+                    "date": "$timestamp",
+                    "timezone": "America/Chicago",
+                }
+            },
+        }
+    },
+    {
+        "$project": {
+            "search_term": 1,
+            "time_of_day": {
+                "$switch": {
+                    "branches": [
+                        {"case": {"$lt": ["$hour", 6]}, "then": "night"},
+                        {"case": {"$lt": ["$hour", 12]}, "then": "morning"},
+                        {"case": {"$lt": ["$hour", 18]}, "then": "afternoon"},
+                    ],
+                    "default": "evening",
+                }
+            },
+        }
+    },
+    {
+        "$group": {
+            "_id": "$search_term",
+            "frequency": {"$sum": 1},
+            "night": {
+                "$sum": {"$cond": [{"$eq": ["$time_of_day", "night"]}, 1, 0]}
+            },
+            "morning": {
+                "$sum": {"$cond": [{"$eq": ["$time_of_day", "morning"]}, 1, 0]}
+            },
+            "afternoon": {
+                "$sum": {"$cond": [{"$eq": ["$time_of_day", "afternoon"]}, 1, 0]}
+            },
+            "evening": {
+                "$sum": {"$cond": [{"$eq": ["$time_of_day", "evening"]}, 1, 0]}
+            },
+        }
+    },
+    {
+        "$project": {
+            "_id": 0,
+            "search_term": "$_id",
+            "frequency": 1,
+            "night": 1,
+            "morning": 1,
+            "afternoon": 1,
+            "evening": 1,
+        }
+    },
+    {"$sort": {"frequency": -1, "search_term": 1}},
+]
+
+results = list(mongo.user_events.aggregate(pipeline))
+```
+
+Sarah's user ID and the end time come from the dataset metadata.
 
 Results:
 
