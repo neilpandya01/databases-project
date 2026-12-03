@@ -18,10 +18,10 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 | Category-specific product attributes | Document | MongoDB | Attributes differ by category and change over time. Documents hold them without schema changes or sparse columns. |
 | Inventory | Relational | MySQL | Needs ACID updates and constraints so stock can never go negative. |
 | Real-time stock counter (e.g. "3 left now") | Key-value | Redis | Very low-latency reads on every product page. |
-| Cart (hot copy) | Key-value | Redis | Low-latency edits across devices. |
+| Cart (hot copy) | Key-value | Redis | Fast access to active cart IDs and item quantities across devices. |
 | Cart (durable copy), cart history | Relational | MySQL | Needed for abandonment analysis, active-cart reports and the cart → order link. |
-| Sessions, login state | Key-value | Redis | Short-lived, key-lookup access, with TTL expiry built in. |
-| Recently viewed items | Key-value | Redis | A capped, ordered list per user, read instantly on the category page. |
+| Sessions, login state | Key-value | Redis | Fast session lookup with a 30-minute sliding TTL. |
+| Recently viewed items | Key-value | Redis | A Sorted Set for each user, ordered by the last viewing time. |
 | Orders, items, payments | Relational | MySQL | Multi-table transactions with strict integrity. Money data needs ACID guarantees. |
 | Shipping options, shipments | Relational | MySQL | Reference data and order-linked fulfillment records. |
 | Returns, return items, refunds | Relational | MySQL | Tied to order items by composite foreign keys, with status workflows. |
@@ -69,7 +69,15 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 
 ## 4. Session management
 
-Each login creates a session in Redis, stored as `session:{session_id}` with the user id, device type, and a sliding expiry that resets on activity. The session id is sent to the client in a secure, HTTP-only cookie. The cart is stored per user rather than per session, as the Redis hash `cart:{user_id}` (variant id to quantity), so Sarah's tablet and laptop read and write the same cart. Every cart change is also written to MySQL (`carts` and `cart_items`, including the last device used) in one transaction, which is the durable copy. When Sarah logs in on a new device hours later, the new session identifies her `user_id`, and the cart is loaded from Redis, or rebuilt from her active cart in MySQL if the Redis key has expired. At checkout, the order is created from the cart in MySQL, the cart is marked `converted`, and the Redis key is deleted.
+Each login creates a session in Redis using `session:{session_id}`. It stores the user ID and device type. Each session has a TTL of 30 minutes, which is refreshed on each valid request. After 30 minutes of inactivity, the user needs to log in again. The session ID is sent to the client in a secure, HTTP-only cookie.
+
+Each user can have one active cart. Redis stores the cart ID in `active_cart:{user_id}` and the cart items in `cart:{cart_id}:items`. The cart items are stored in a Hash, with variant IDs as fields and quantities as values.
+
+Sarah's tablet and laptop have different session IDs but share the same user ID, so both devices can access the same cart. Session expiration does not affect the cart data.
+
+Every cart change, including the last device used, is first saved to MySQL in one transaction and then updated in Redis. If the cart cache is missing, it can be rebuilt from MySQL.
+
+At checkout, the order is created from the cart in MySQL. The cart is marked as `converted`, and its Redis cart keys are removed.
 
 ## 5. Denormalization
 
@@ -105,7 +113,7 @@ No payment data goes to Redis, MongoDB or Neo4j.
 
 | Flow | Direction | Freshness | Latency target |
 |---|---|---|---|
-| Session create and expire | App → Redis | Real time | < 5 ms |
+| Session create and refresh | App → Redis | TTL refreshed on each valid request | < 5 ms |
 | Session and cart reads | Redis → app | Real time | < 5 ms |
 | Catalog, variant and stock reads | MySQL → app | Real time | < 50 ms |
 | Cart writes | App → Redis and MySQL | Real time | < 50 ms |
@@ -116,8 +124,8 @@ No payment data goes to Redis, MongoDB or Neo4j.
 | Card entry and token | Client ↔ payment provider | Real time | Depends on provider |
 | Payment and refund calls | App ↔ payment provider | Real time | Depends on provider |
 | Product attribute reads and writes | App ↔ MongoDB | Within seconds | < 50 ms |
-| Behavior events | App → MongoDB | Within seconds to a minute | Non-blocking for the user. |
-| Recently viewed | App → Redis, with event to MongoDB | Real time in Redis | < 5 ms |
+| Behavior events | App → MongoDB | Asynchronous, within seconds to a minute | Non-blocking for the user |
+| Recently viewed | App → Redis, then async write to MongoDB | Redis is updated first | < 5 ms for Redis |
 | Recently viewed rebuild | MongoDB → Redis (on demand) | On demand | Not user-facing |
 | Graph load | MySQL → Neo4j (users, orders, order lines, variants, products, categories) | Nightly | Not user-facing. Data up to hours old is acceptable. |
 | Recommendation reads | Neo4j → app | As of last nightly load | < 100 ms |
@@ -127,14 +135,32 @@ No payment data goes to Redis, MongoDB or Neo4j.
 | Challenge | Mitigation |
 |---|---|
 | **Payment data security (PCI DSS).** | Full card numbers, CVV and bank account numbers are never stored or logged. The browser sends card details directly to the payment provider, which returns a **token** (`provider_token`). Our database keeps only the token, `last4`, brand or institution, and expiry, plus the provider's transaction and refund ids. Because card data never reaches our servers, PCI scope is reduced. Connections use TLS, payment data is encrypted at rest, accounts have least-privilege access, and payment fields never go into Redis, MongoDB or Neo4j. |
-| **Cross-store consistency.** Four stores, no distributed transactions. | MySQL is the source of truth for each fact and generates all ids (`user_id`, `product_id`, `variant_id`), which loaders pass to the other stores. For carts and stock counters, writes commit to MySQL first, then update Redis. Sessions exist only in Redis, and the recently viewed list is updated in Redis directly, with the event sent to MongoDB asynchronously. Sync jobs are retryable and a periodic check compares the stores (stock counters, cart totals). Redis and Neo4j can be rebuilt from the primary stores. Queries across stores use two bounded lookups (`product_id IN (...)`). |
+| **Cross-store consistency.** Four stores, no distributed transactions. | MySQL is the source of truth for transactional data and provides shared IDs (`user_id`, `product_id`, `variant_id`, `cart_id`). MongoDB stores product attributes and behavior events. Sessions exist only in Redis. Cart and stock changes are saved in MySQL first and then updated in Redis. Product views update Redis first, followed by an asynchronous write to MongoDB. Sync jobs are retryable and periodic checks compare stock counts and cart data. Redis caches and Neo4j can be rebuilt from the primary stores. Queries across stores use shared IDs (`product_id IN (...)`). |
 | **Concurrent updates and application-enforced rules.** Overselling at checkout. Returned units must not exceed purchased units, and refunds must not exceed the payment. | Stock is reserved inside the MySQL transaction, guarded by `CHECK (reserved <= on_hand)`. The return and refund limits are checked in one service layer using `SELECT ... FOR UPDATE` on the parent row, with audit queries to detect violations. |
 | **Event volume growth** in MongoDB. | Add indexes for the queries we run. If it grows further, keep running totals for counts, delete old raw events, and split data across servers by user. |
 | **PII and privacy.** | Store only what is needed. Passwords are stored as hashes. Email, phone and addresses stay in MySQL only. Behavior events and the graph use `user_id` only. |
 
 ## 8. In-memory storage (Redis)
 
-Redis works best for data that is used on almost every request and can be rebuilt if lost: sessions, active carts, the recently viewed list, and live stock counts. Sessions expire on their own, so they need no syncing. Carts are saved to MySQL on every change, and rebuilt from MySQL if the Redis copy is missing. The recently viewed list is updated on each product view, and can be rebuilt from the full view history in MongoDB. Stock counts start from the quantity available in MySQL, change as items are reserved or released, and are checked against MySQL on a schedule. At checkout, MySQL has the final say. If Redis is down or missing a key, the app reads from MySQL or MongoDB instead, so Redis never holds the only copy of anything.
+Redis stores frequently used data, including sessions, active carts, recently viewed products, and available stock.
+
+### Key structures
+
+| Key | Type | Fields / Value |
+|---|---|---|
+| `session:{session_id}` | Hash | `user_id`, `device_type` |
+| `active_cart:{user_id}` | String | `cart_id` |
+| `cart:{cart_id}:items` | Hash | Variant IDs as fields and quantities as values |
+| `recent_views:{user_id}` | Sorted Set | Product IDs as members and Unix timestamps as scores |
+| `stock:{variant_id}` | String | `quantity_available` |
+
+**Sessions.** Each session has a TTL of 30 minutes. The TTL is refreshed on each valid request. If a session expires or is lost, the user needs to log in again.
+
+**Active carts.** Cart changes are saved in MySQL first and then updated in Redis. Users can access the same cart from different devices. If the Redis cart data is missing, it can be rebuilt from MySQL.
+
+**Recently viewed products.** Each product view updates the Sorted Set in Redis first. The viewing event is then sent to MongoDB asynchronously. The score is the Unix timestamp in seconds of the last view. If the Redis cache is lost, it can be rebuilt from MongoDB, although events that were not saved before a failure may be missing.
+
+**Stock counters.** Available stock is stored by `variant_id`. Stock changes are saved in MySQL first and then updated in Redis. Stock counts are checked against MySQL periodically. At checkout, MySQL is used to check the final stock and price.
 
 ## 9. Behavior tracking
 
@@ -163,8 +189,9 @@ Search time-of-day buckets (night, morning, afternoon, evening) are computed in 
 
 **Relationship to the other stores.**
 
-- `user_id`, `product_id`, `variant_id`, `cart_id` and `session_id` match MySQL and Redis.
-- A product view also updates the recently-viewed list in Redis. MongoDB keeps the full history, so that list can be rebuilt from it.
+- `user_id`, `product_id`, `variant_id` and `cart_id` match MySQL. `session_id` matches the session ID used in Redis.
+- When a user views a product, the app updates the `recent_views:{user_id}` Sorted Set in Redis first and then sends the event to MongoDB asynchronously.
+- The recently viewed cache can be rebuilt from MongoDB. Events that were not saved before a failure may be missing.
 - Orders, payments and returns use MySQL as their source of truth.
 
 ## 10. Graph model
