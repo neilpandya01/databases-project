@@ -32,7 +32,7 @@ recorded in `perf/results/mongo_redis.json`.
 
 ### 1. Python virtual environment
 
-Create the environment once, from the repo root:
+Create the environment once, from the repo root, using Python 3.11 or later:
 
 ```bash
 python3 -m venv .venv
@@ -65,7 +65,7 @@ docker compose down -v
 
 This deletes all loaded data, so reload afterward.
 
-Before loading Neo4j data, apply the constraints using the [graph model and setup instructions](docs/design/neo4j.md#apply-the-schema).
+The Neo4j loader applies the constraints from the [graph model](docs/design/neo4j.md).
 
 ### 3. Generate data
 
@@ -158,13 +158,13 @@ Task 3 also has a MySQL version in `queries/q03_low_stock_variants/query.sql`.
 Each query function returns all results.
 Queries with many results only print the row count and a few sample rows.
 
-Time-based queries use the dataset time instead of the current time.
+The time-based Python queries and benchmark scripts use the dataset cutoff. A SQL file run directly uses the MySQL session clock.
 
 Task 2 returns the five most recently viewed distinct products within six calendar months.
 
 Task 6 uses `America/Chicago` as the assumed local timezone.
 
-Task 12 uses `queries/q12_headphone_copurchase/query.cypher`.
+Tasks 4, 7, 8, 9, 10, 11, and 13 use the SQL files in their respective `queries/` directories. Task 12 uses `queries/q12_headphone_copurchase/query.cypher`. The MySQL and Neo4j benchmark command below runs all eight.
 
 ### 6. Run performance evaluation
 
