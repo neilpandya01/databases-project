@@ -45,7 +45,7 @@ MGET stock:5001 stock:5002 stock:5003
 
 Each session stores the user ID and device type. A user can have different sessions on different devices.
 
-Each session has a TTL of 30 minutes. When a session expires, the user needs to log in again.
+Each session has a TTL of 30 minutes. The TTL is refreshed on each valid request using EXPIRE. If the user is inactive for 30 minutes, the session expires and the user needs to log in again.
 
 Sessions with the same user ID can access the same active cart. Since carts are linked to user IDs rather than session IDs, session expiration does not affect cart data.
 
@@ -81,7 +81,9 @@ Cart and stock changes are first saved in MySQL and then updated in Redis. Close
 
 If cached data is missing or outdated, it can be rebuilt from MySQL or MongoDB. MySQL is used to check the final price and stock during checkout.
 
-Viewing events are saved in MongoDB before updating the recently viewed products in Redis.
+When a user views a product, Redis is updated first. The viewing event is then sent to MongoDB asynchronously, so the user does not need to wait for the MongoDB write.
+
+If the app fails before an event is saved in MongoDB, that event may be missing when the Redis cache is rebuilt.
 
 ## 7. Setup
 
@@ -108,7 +110,7 @@ The file `schema/redis/example.redis` contains example commands for testing only
 The Redis commands were tested locally using Redis 8.
 
 - Created and retrieved sessions.
-- Set and checked the 30-minute TTL for sessions.
+- Set, checked, and refreshed the 30-minute TTL for sessions.
 - Created carts and updated item quantities.
 - Added, sorted, and updated recently viewed products.
 - Retrieved and updated stock values.

@@ -10,24 +10,24 @@ An equivalent PDF version will be submitted via Canvas.
 
 Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses consistent `user_id`, `product_id` and `variant_id` values.
 
-| Feature                                                                  | Type       | Product | Reasoning                                                                                                         |
-| ------------------------------------------------------------------------ | ---------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| Accounts, addresses                                                      | Relational | MySQL   | Structured and uniqueness-constrained data (email, phone) with foreign keys to other tables.                      |
-| Product catalog (name, brand, category, category tree)                   | Relational | MySQL   | Shared columns across all categories. Joins to variants.                                                          |
-| Product variants                                                         | Relational | MySQL   | Variants are the unit of sale. Orders, carts, returns, and others reference them by foreign keys.                 |
-| Category-specific product attributes                                     | Document   | MongoDB | Attributes differ by category and change over time. Documents hold them without schema changes or sparse columns. |
-| Inventory                                                                | Relational | MySQL   | Needs ACID updates and constraints so stock can never go negative.                                                |
-| Real-time stock counter (e.g. "3 left now")                              | Key-value  | Redis   | Very low-latency reads on every product page.                                                                     |
-| Cart (hot copy)                                                          | Key-value  | Redis   | Fast access to active cart IDs and item quantities across devices.                                                |
-| Cart (durable copy), cart history                                        | Relational | MySQL   | Needed for abandonment analysis, active-cart reports and the cart → order link.                                   |
-| Sessions, login state                                                    | Key-value  | Redis   | Fast lookup of user IDs and device types for different sessions.                                                  |
-| Recently viewed items                                                    | Key-value  | Redis   | A Sorted Set for each user, ordered by the last viewing time.                                                     |
-| Orders, items, payments                                                  | Relational | MySQL   | Multi-table transactions with strict integrity. Money data needs ACID guarantees.                                 |
-| Shipping options, shipments                                              | Relational | MySQL   | Reference data and order-linked fulfillment records.                                                              |
-| Returns, return items, refunds                                           | Relational | MySQL   | Tied to order items by composite foreign keys, with status workflows.                                             |
-| Payment methods                                                          | Relational | MySQL   | Per-user records with constraints (one default, expiry rules). Only provider tokens are stored.                   |
-| User behavior events (views, searches, clicks, dwell time, cart actions) | Document   | MongoDB | High-volume, append-only, semi-structured event data. Event types carry different fields.                         |
-| Relationships ("customers also bought", similar users)                   | Graph      | Neo4j   | Multi-hop traversals are costly as relational self-joins.                                                         |
+| Feature | Type | Product | Reasoning |
+|---|---|---|---|
+| Accounts, addresses | Relational | MySQL | Structured and uniqueness-constrained data (email, phone) with foreign keys to other tables. |
+| Product catalog (name, brand, category, category tree) | Relational | MySQL | Shared columns across all categories. Joins to variants. |
+| Product variants | Relational | MySQL | Variants are the unit of sale. Orders, carts, returns, and others reference them by foreign keys. |
+| Category-specific product attributes | Document | MongoDB | Attributes differ by category and change over time. Documents hold them without schema changes or sparse columns. |
+| Inventory | Relational | MySQL | Needs ACID updates and constraints so stock can never go negative. |
+| Real-time stock counter (e.g. "3 left now") | Key-value | Redis | Very low-latency reads on every product page. |
+| Cart (hot copy) | Key-value | Redis | Fast access to active cart IDs and item quantities across devices. |
+| Cart (durable copy), cart history | Relational | MySQL | Needed for abandonment analysis, active-cart reports and the cart → order link. |
+| Sessions, login state | Key-value | Redis | Fast session lookup with a 30-minute sliding TTL. |
+| Recently viewed items | Key-value | Redis | A Sorted Set for each user, ordered by the last viewing time. |
+| Orders, items, payments | Relational | MySQL | Multi-table transactions with strict integrity. Money data needs ACID guarantees. |
+| Shipping options, shipments | Relational | MySQL | Reference data and order-linked fulfillment records. |
+| Returns, return items, refunds | Relational | MySQL | Tied to order items by composite foreign keys, with status workflows. |
+| Payment methods | Relational | MySQL | Per-user records with constraints (one default, expiry rules). Only provider tokens are stored. |
+| User behavior events (views, searches, clicks, dwell time, cart actions) | Document | MongoDB | High-volume, append-only, semi-structured event data. Event types carry different fields. |
+| Relationships ("customers also bought", similar users) | Graph | Neo4j | Multi-hop traversals are costly as relational self-joins. |
 
 ## 2. ERD (relational design)
 
@@ -37,11 +37,11 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 
 ### Approaches
 
-| Approach                 | How it works                                                                | Strengths                                                                                                                                    | Weaknesses                                                                                                                                                                                                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Table per category**   | `headphone_specs`, `dress_specs`, `vase_specs`, ... each with typed columns | Strong typing, constraints and indexes per attribute.                                                                                        | A new category needs a new table and migration. Cross-category queries need `UNION`s. Too many tables for a large number of categories, especially for a growing catalog.                                                                                                                                       |
-| **JSON column** in MySQL | `products.attributes JSON`                                                  | One row per product using a flexible, single store.                                                                                          | Each searched attribute needs its own generated column or functional index. The JSON path syntax can be clumsy. Validation needs `CHECK` constraints, which are awkward to vary by category. Large JSON makes every `products` row bigger, so queries that only need the name or category still read all of it. |
-| **Document store**       | One MongoDB document per product, with category-specific fields             | Natural fit for varying shapes. Each document is read in one fetch. Can validate required fields (we require `product_id` and `attributes`). | Cross-store join with MySQL happens in application code. Consistency between stores is the application's job.                                                                                                                                                                                                   |
+| Approach | How it works | Strengths | Weaknesses |
+|---|---|---|---|
+| **Table per category** | `headphone_specs`, `dress_specs`, `vase_specs`, ... each with typed columns | Strong typing, constraints and indexes per attribute. | A new category needs a new table and migration. Cross-category queries need `UNION`s. Too many tables for a large number of categories, especially for a growing catalog. |
+| **JSON column** in MySQL | `products.attributes JSON` | One row per product using a flexible, single store. | Each searched attribute needs its own generated column or functional index. The JSON path syntax can be clumsy. Validation needs `CHECK` constraints, which are awkward to vary by category. Large JSON makes every `products` row bigger, so queries that only need the name or category still read all of it. |
+| **Document store** | One MongoDB document per product, with category-specific fields | Natural fit for varying shapes. Each document is read in one fetch. Can validate required fields (we require `product_id` and `attributes`). | Cross-store join with MySQL happens in application code. Consistency between stores is the application's job. |
 
 ### Choice: hybrid, with a document store for attributes
 
@@ -69,76 +69,112 @@ Four stores are used in total (MySQL, Redis, Neo4j, MongoDB). Each store uses co
 
 ## 4. Session management
 
-Each login creates a session in Redis using `session:{session_id}`. It stores the user ID and device type. Each session has a TTL of 30 minutes. When a session expires, the user needs to log in again, but the cart data is not affected.
+Each login creates a session in Redis using `session:{session_id}`. It stores the user ID and device type. Each session has a TTL of 30 minutes, which is refreshed on each valid request. After 30 minutes of inactivity, the user needs to log in again. The session ID is sent to the client in a secure, HTTP-only cookie.
 
 Each user can have one active cart. Redis stores the cart ID in `active_cart:{user_id}` and the cart items in `cart:{cart_id}:items`. The cart items are stored in a Hash, with variant IDs as fields and quantities as values.
 
-Sarah's tablet and laptop have different session IDs but share the same user ID, so both devices can access the same cart. Every cart change is first saved to MySQL (`carts` and `cart_items`) and then updated in Redis. If the cart cache is missing, it can be rebuilt from MySQL.
+Sarah's tablet and laptop have different session IDs but share the same user ID, so both devices can access the same cart. Session expiration does not affect the cart data.
+
+Every cart change, including the last device used, is first saved to MySQL in one transaction and then updated in Redis. If the cart cache is missing, it can be rebuilt from MySQL.
 
 At checkout, the order is created from the cart in MySQL. The cart is marked as `converted`, and its Redis cart keys are removed.
 
 ## 5. Denormalization
 
-**Idea: additional information in the `carts` table**. Add `item_count` and `total_amount` to `carts`, maintained alongside `cart_items`.
+**Proposal: cart summary columns in the `carts` table**. We propose adding `item_count` and `total_amount` to `carts`, maintained alongside `cart_items`. The base schema (see the ERD) does not include these columns, so the "active carts" task computes them from `cart_items`. The denormalization would be added only if the performance evaluation shows that task exceeding the 2-second limit.
 
-**Why**: The "active carts" report (device, item count, cart total) and cart badges on every page otherwise require `carts ⨝ cart_items` with a `COUNT`/`SUM(quantity × unit_price)` for every active cart. With the summary on the cart row, it becomes a single indexed scan of `carts WHERE status = 'active'`.
+**Why**: The "active carts" report (device, item count, cart total) and cart badges on every page otherwise require joining each cart to its rows in `cart_items`, counting the items, and adding up `quantity × unit_price` across them, for every active cart. With the summary on the cart row, it would become a single indexed scan of `carts WHERE status = 'active'`.
 
-| Dimension       | Effect                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| **Read**        | Faster. No join or aggregate for the common cart summary.                                         |
-| **Write**       | Slower and more complex. Each add, remove, or quantity change also updates the cart row.          |
+| Dimension | Effect |
+|---|---|
+| **Read** | Faster if adopted. No join or aggregate for the common cart summary. |
+| **Write** | Slower and more complex. Each add, remove, or quantity change also updates the cart row. |
 | **Consistency** | Risk of drift if some process updates `cart_items` without updating the cart summary information. |
-| **Storage**     | Negligible: two small columns per cart.                                                           |
+| **Storage** | Negligible: two small columns per cart. |
 
 ## 6. Data flow
 
 ```mermaid
 flowchart LR
-    Client[Web / app client] --> API[Application layer]
+    Client[Client] --> API[Application layer]
+    Client <-. "1 card in, token back" .-> Pay[Payment provider]
+    API <-- "2 charge / refund" --> Pay
 
-    API <-- "sessions, hot cart, recently viewed,<br/>live stock counters" --> Redis[(Redis)]
-    API -- "orders, payments, carts,<br/>inventory, returns (ACID)" --> MySQL[(MySQL)]
-    Mongo[(MongoDB)] -- "product attributes (read)" --> API
-    API -- "behavior events (append)" --> Mongo
+    API <-- "3 fast data" --> Redis[(Redis)]
+    API <-- "4 transactional data" --> MySQL[(MySQL)]
+    API <-- "5 attributes, events" --> Mongo[(MongoDB)]
+    Neo4j[(Neo4j)] -- "8 recommendations" --> API
 
-    MySQL -- "write-through / stock sync" --> Redis
-    MySQL -- "orders, products, categories<br/>(batch / CDC)" --> Neo4j[(Neo4j)]
-    Neo4j -- "recommendations (read)" --> API
+    MySQL -- "6 sync / rebuild" --> Redis
+    Mongo -- "6 rebuild" --> Redis
+    MySQL -- "7 batch load" --> Neo4j
 ```
+
+| # | From → To | Data |
+|---|---|---|
+| 1 | Client ↔ Payment provider | Card details go in, and a payment token comes back. |
+| 2 | App ↔ Payment provider | The app sends the token and amount, and gets back a transaction or refund id. |
+| 3 | App ↔ Redis | Sessions, the hot cart, the recently-viewed list and live stock counters. |
+| 4 | App ↔ MySQL | Accounts, catalog, variants, inventory, carts, orders, payments, returns. |
+| 5 | App ↔ MongoDB | Product attributes (read and write). Behavior events (async append). |
+| 6 | MySQL → Redis, Mongo → Redis | MySQL sends stock reconciliation and carts to rebuild on a miss. Mongo sends view history to rebuild recently viewed. |
+| 7 | MySQL → Neo4j | Users, orders, order lines, variants, products, categories. Loaded in nightly batches only, with no real-time updates. |
+| 8 | Neo4j → App | Recommendations and co-purchase results. |
+
+No payment data goes to Redis, MongoDB or Neo4j.
 
 ### Freshness and latency expectations
 
-| Flow                          | Direction                          | Freshness                                                                                                | Latency target                                                    |
-| ----------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Session and cart reads        | Redis → app                        | Real time                                                                                                | < 5 ms                                                            |
-| Cart writes                   | App → Redis and MySQL              | Synchronous write-through, MySQL committed before success is returned                                    | < 50 ms                                                           |
-| Stock counter                 | MySQL → Redis                      | Redis updated on every reservation. Full reconciliation every few minutes.                               | Reads < 5 ms. Counter may lag the true value by seconds at worst. |
-| Order, payment, return writes | App → MySQL                        | Immediate, strongly consistent                                                                           | < 200 ms                                                          |
-| Product attribute reads       | MongoDB → app                      | New or edited products visible within seconds                                                            | < 50 ms                                                           |
-| Behavior events               | App → MongoDB                      | Asynchronous and buffered. Visible to analytics within seconds to a minute.                              | Non-blocking for the user.                                        |
-| Recently viewed               | App → Redis, with event to MongoDB | Real time in Redis                                                                                       | < 5 ms                                                            |
-| Graph load                    | MySQL → Neo4j                      | Eventually consistent: nightly batch at first, with near-real-time purchase edges as a later improvement | Not user-facing. Data up to hours old is acceptable.              |
-| Recommendation reads          | Neo4j → app                        | Reflects the latest graph load                                                                           | < 100 ms                                                          |
+| Flow | Direction | Freshness | Latency target |
+|---|---|---|---|
+| Session create and refresh | App → Redis | TTL refreshed on each valid request | < 5 ms |
+| Session and cart reads | Redis → app | Real time | < 5 ms |
+| Catalog, variant and stock reads | MySQL → app | Real time | < 50 ms |
+| Cart writes | App → Redis and MySQL | Real time | < 50 ms |
+| Stock counter (reservation) | App → Redis, after the MySQL reservation commits | Real time | < 5 ms |
+| Stock counter (reconciliation) | MySQL → Redis (sync job) | Every few minutes | Not user-facing |
+| Cart rebuild on Redis miss | MySQL → Redis (on demand) | Real time | < 50 ms |
+| Order, payment, return writes | App → MySQL | Real time | < 200 ms |
+| Card entry and token | Client ↔ payment provider | Real time | Depends on provider |
+| Payment and refund calls | App ↔ payment provider | Real time | Depends on provider |
+| Product attribute reads and writes | App ↔ MongoDB | Within seconds | < 50 ms |
+| Behavior events | App → MongoDB | Asynchronous, within seconds to a minute | Non-blocking for the user |
+| Recently viewed | App → Redis, then async write to MongoDB | Redis is updated first | < 5 ms for Redis |
+| Recently viewed rebuild | MongoDB → Redis (on demand) | On demand | Not user-facing |
+| Graph load | MySQL → Neo4j (users, orders, order lines, variants, products, categories) | Nightly | Not user-facing. Data up to hours old is acceptable. |
+| Recommendation reads | Neo4j → app | As of last nightly load | < 100 ms |
 
 ## 7. Challenges and mitigations
 
-| Challenge                                                                                                                                                                | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Payment data security (PCI DSS).**                                                                                                                                     | Full card numbers, CVV and bank account numbers are never stored or logged. The browser sends card details directly to the payment provider, which returns a **token** (`provider_token`). Our database keeps only the token, `last4`, brand or institution, and expiry, plus the provider's transaction and refund ids. Because card data never reaches our servers, PCI scope is reduced. Connections use TLS, payment data is encrypted at rest, accounts have least-privilege access, and payment fields never go into Redis, MongoDB or Neo4j. |
-| **Cross-store consistency.** Four stores, no distributed transactions.                                                                                                   | MySQL is the source of truth for each fact and generates all ids (`user_id`, `product_id`, `variant_id`), which loaders pass to the other stores. Writes commit to MySQL first, then update Redis. Sync jobs are retryable and a periodic check compares the stores (stock counters, cart totals). Redis and Neo4j can be rebuilt from the primary stores. Queries across stores use two bounded lookups (`product_id IN (...)`).                                                                                                                   |
-| **Concurrent updates and application-enforced rules.** Overselling at checkout. Returned units must not exceed purchased units, and refunds must not exceed the payment. | Stock is reserved inside the MySQL transaction, guarded by `CHECK (reserved <= on_hand)`. The return and refund limits are checked in one service layer using `SELECT ... FOR UPDATE` on the parent row, with audit queries to detect violations.                                                                                                                                                                                                                                                                                                   |
-| **Event volume growth** in MongoDB.                                                                                                                                      | Add indexes for the queries we run. If it grows further, keep running totals for counts, delete old raw events, and split data across servers by user.                                                                                                                                                                                                                                                                                                                                                                                              |
-| **PII and privacy.**                                                                                                                                                     | Store only what is needed. Passwords are stored as hashes. Email, phone and addresses stay in MySQL only. Behavior events and the graph use `user_id` only.                                                                                                                                                                                                                                                                                                                                                                                         |
+| Challenge | Mitigation |
+|---|---|
+| **Payment data security (PCI DSS).** | Full card numbers, CVV and bank account numbers are never stored or logged. The browser sends card details directly to the payment provider, which returns a **token** (`provider_token`). Our database keeps only the token, `last4`, brand or institution, and expiry, plus the provider's transaction and refund ids. Because card data never reaches our servers, PCI scope is reduced. Connections use TLS, payment data is encrypted at rest, accounts have least-privilege access, and payment fields never go into Redis, MongoDB or Neo4j. |
+| **Cross-store consistency.** Four stores, no distributed transactions. | MySQL is the source of truth for transactional data and provides shared IDs (`user_id`, `product_id`, `variant_id`, `cart_id`). MongoDB stores product attributes and behavior events. Cart and stock changes are saved in MySQL first and then updated in Redis. Product views update Redis first, followed by an asynchronous write to MongoDB. Periodic checks compare stock counts and cart data. Redis caches and Neo4j can be rebuilt from the primary stores. Queries across stores use shared IDs (`product_id IN (...)`). |
+| **Concurrent updates and application-enforced rules.** Overselling at checkout. Returned units must not exceed purchased units, and refunds must not exceed the payment. | Stock is reserved inside the MySQL transaction, guarded by `CHECK (reserved <= on_hand)`. The return and refund limits are checked in one service layer using `SELECT ... FOR UPDATE` on the parent row, with audit queries to detect violations. |
+| **Event volume growth** in MongoDB. | Add indexes for the queries we run. If it grows further, keep running totals for counts, delete old raw events, and split data across servers by user. |
+| **PII and privacy.** | Store only what is needed. Passwords are stored as hashes. Email, phone and addresses stay in MySQL only. Behavior events and the graph use `user_id` only. |
 
 ## 8. In-memory storage (Redis)
 
-Redis stores sessions, active carts, recently viewed products, and available stock. Sessions have a TTL of 30 minutes to remove old login sessions.
+Redis stores frequently used data, including sessions, active carts, recently viewed products, and available stock.
 
-Cart and stock data are first saved in MySQL and then updated in Redis. Recently viewed products are stored in a Sorted Set, with product IDs as members and Unix timestamps as scores. MongoDB keeps the full viewing history.
+### Key structures
 
-If cached data is missing, carts and stock can be rebuilt from MySQL, and recently viewed products can be rebuilt from MongoDB. If a session is lost, the user needs to log in again. MySQL is used to check the final price and stock during checkout.
+| Key | Type | Fields / Value |
+|---|---|---|
+| `session:{session_id}` | Hash | `user_id`, `device_type` |
+| `active_cart:{user_id}` | String | `cart_id` |
+| `cart:{cart_id}:items` | Hash | Variant IDs as fields and quantities as values |
+| `recent_views:{user_id}` | Sorted Set | Product IDs as members and Unix timestamps as scores |
+| `stock:{variant_id}` | String | `quantity_available` |
 
-See [Redis Design](../docs/design/redis.md) for more details.
+**Sessions.** Each session has a TTL of 30 minutes. The TTL is refreshed on each valid request. If a session expires or is lost, the user needs to log in again.
+
+**Active carts.** Cart changes are saved in MySQL first and then updated in Redis. Users can access the same cart from different devices. If the Redis cart data is missing, it can be rebuilt from MySQL.
+
+**Recently viewed products.** Each product view updates the Sorted Set in Redis first. The viewing event is then sent to MongoDB asynchronously. The score is the Unix timestamp in seconds of the last view. If the Redis cache is lost, it can be rebuilt from MongoDB, although events that were not saved before a failure may be missing.
+
+**Stock counters.** Available stock is stored by `variant_id`. Stock changes are saved in MySQL first and then updated in Redis. Stock counts are checked against MySQL periodically. At checkout, MySQL is used to check the final stock and price.
 
 ## 9. Behavior tracking
 
@@ -146,29 +182,30 @@ See [Redis Design](../docs/design/redis.md) for more details.
 
 **Event model.** One document per interaction. Fields shared by every event are required. The rest are optional and depend on the event type:
 
-| Field                                                                   | Required | Used by                                 |
-| ----------------------------------------------------------------------- | -------- | --------------------------------------- |
-| `user_id`, `session_id`, `event_type`, `device_type`, `timestamp` (UTC) | Yes      | All events                              |
-| `product_id`                                                            | No       | `view`, `click`, cart events            |
-| `variant_id`, `cart_id`, `quantity`                                     | No       | Cart events                             |
-| `search_term`                                                           | No       | `search`                                |
-| `duration_seconds`                                                      | No       | `view` (time spent on the product page) |
+| Field | Required | Used by |
+|---|---|---|
+| `user_id`, `session_id`, `event_type`, `device_type`, `timestamp` (UTC) | Yes | All events |
+| `product_id` | No | `view`, `click`, cart events |
+| `variant_id`, `cart_id`, `quantity` | No | Cart events |
+| `search_term` | No | `search` |
+| `duration_seconds` | No | `view` (time spent on the product page) |
 
 Event types are `view`, `search`, `click`, `cart_add`, `cart_remove` and `cart_update`. Device types are `laptop`, `tablet` and `phone`. A `$jsonSchema` validator rejects documents with a missing required field or an invalid type or enum value. Different event types carry different fields, which a document store handles without sparse columns.
 
 **Indexes.**
 
-| Index                                   | Supports                                                                                     |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Index | Supports |
+|---|---|
 | `(user_id, event_type, timestamp desc)` | Sarah's last five viewed products (Task 2) and her search terms in the past 30 days (Task 6) |
-| `(event_type, product_id)`              | Page-view counts per product (Task 5)                                                        |
+| `(event_type, product_id)` | Page-view counts per product (Task 5) |
 
 Search time-of-day buckets (night, morning, afternoon, evening) are computed in an aggregation with `$hour`. Timestamps are stored in UTC, so the aggregation must convert to the user's local time zone first.
 
 **Relationship to the other stores.**
 
-- User, product, variant, and cart IDs match MySQL. Session IDs match those used in Redis.
-- Each product view is saved in MongoDB before updating the recently viewed Sorted Set in Redis. MongoDB keeps the full viewing history.
+- `user_id`, `product_id`, `variant_id` and `cart_id` match MySQL. `session_id` matches the session ID used in Redis.
+- When a user views a product, the app updates the `recent_views:{user_id}` Sorted Set in Redis first and then sends the event to MongoDB asynchronously.
+- The recently viewed cache can be rebuilt from MongoDB. Events that were not saved before a failure may be missing.
 - Orders, payments and returns use MySQL as their source of truth.
 
 ## 10. Graph model
@@ -191,20 +228,20 @@ The graph is derived from MySQL and uses the same integer IDs, so a node can alw
 
 **Nodes**
 
-| Label            | Properties                                         | MySQL source       |
-| ---------------- | -------------------------------------------------- | ------------------ |
-| `User`           | `user_id`                                          | `users`            |
-| `Order`          | `order_id`, `placed_at` (local datetime), `status` | `orders`           |
-| `ProductVariant` | `variant_id`                                       | `product_variants` |
-| `Product`        | `product_id`, `name`                               | `products`         |
-| `Category`       | `category_id`, `name`                              | `categories`       |
+| Label | Properties | MySQL source |
+|---|---|---|
+| `User` | `user_id` | `users` |
+| `Order` | `order_id`, `placed_at` (local datetime), `status` | `orders` |
+| `ProductVariant` | `variant_id` | `product_variants` |
+| `Product` | `product_id`, `name` | `products` |
+| `Category` | `category_id`, `name` | `categories` |
 
 **Relationships**
 
-| From               | Relationship     | To                  | Source and cardinality                                                                                                           |
-| ------------------ | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `User`             | `PLACED`         | `Order`             | `orders.user_id`. A user places many orders.                                                                                     |
-| `Order`            | `CONTAINS`       | `ProductVariant`    | One per `order_items` row, with properties `order_item_id` and `quantity`. An order can have several lines for the same variant. |
-| `ProductVariant`   | `VARIANT_OF`     | `Product`           | `product_variants.product_id`. Each variant belongs to one product.                                                              |
-| `Product`          | `IN_CATEGORY`    | `Category`          | `products.category_id`. Each product has one category.                                                                           |
-| `Category` (child) | `SUBCATEGORY_OF` | `Category` (parent) | `categories.parent_category_id`, when present.                                                                                   |
+| From | Relationship | To | Source and cardinality |
+|---|---|---|---|
+| `User` | `PLACED` | `Order` | `orders.user_id`. A user places many orders. |
+| `Order` | `CONTAINS` | `ProductVariant` | One per `order_items` row, with properties `order_item_id` and `quantity`. An order can have several lines for the same variant. |
+| `ProductVariant` | `VARIANT_OF` | `Product` | `product_variants.product_id`. Each variant belongs to one product. |
+| `Product` | `IN_CATEGORY` | `Category` | `products.category_id`. Each product has one category. |
+| `Category` (child) | `SUBCATEGORY_OF` | `Category` (parent) | `categories.parent_category_id`, when present. |
