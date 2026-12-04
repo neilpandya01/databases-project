@@ -3,12 +3,12 @@
     "query_block": {
       "select_id": 1,
       "cost_info": {
-        "query_cost": "1077.51"
+        "query_cost": "1164.86"
       },
       "ordering_operation": {
         "using_filesort": true,
         "cost_info": {
-          "sort_cost": "582.30"
+          "sort_cost": "647.00"
         },
         "nested_loop": [
           {
@@ -25,14 +25,14 @@
               ],
               "key_length": "5",
               "rows_examined_per_scan": 647,
-              "rows_produced_per_join": 582,
-              "filtered": "90.00",
-              "index_condition": "(`ecommerce_part3`.`pv`.`quantity_available` < 5)",
+              "rows_produced_per_join": 647,
+              "filtered": "100.00",
+              "index_condition": "(`ecommerce`.`pv`.`quantity_available` < 5)",
               "cost_info": {
-                "read_cost": "233.18",
-                "eval_cost": "58.23",
+                "read_cost": "226.71",
+                "eval_cost": "64.70",
                 "prefix_cost": "291.41",
-                "data_read_per_join": "309K"
+                "data_read_per_join": "343K"
               },
               "used_columns": [
                 "variant_id",
@@ -40,10 +40,8 @@
                 "sku",
                 "size",
                 "color",
-                "quantity_available",
-                "is_active"
-              ],
-              "attached_condition": "(0 <> `ecommerce_part3`.`pv`.`is_active`)"
+                "quantity_available"
+              ]
             }
           },
           {
@@ -59,16 +57,16 @@
               ],
               "key_length": "8",
               "ref": [
-                "ecommerce_part3.pv.product_id"
+                "ecommerce.pv.product_id"
               ],
               "rows_examined_per_scan": 1,
-              "rows_produced_per_join": 582,
+              "rows_produced_per_join": 647,
               "filtered": "100.00",
               "cost_info": {
-                "read_cost": "145.57",
-                "eval_cost": "58.23",
-                "prefix_cost": "495.21",
-                "data_read_per_join": "827K"
+                "read_cost": "161.75",
+                "eval_cost": "64.70",
+                "prefix_cost": "517.86",
+                "data_read_per_join": "919K"
               },
               "used_columns": [
                 "product_id",
@@ -859,19 +857,19 @@
     "query_block": {
       "select_id": 1,
       "cost_info": {
-        "query_cost": "2.95"
+        "query_cost": "2.72"
       },
       "table": {
         "table_name": "gaps",
         "access_type": "ALL",
-        "rows_examined_per_scan": 4,
-        "rows_produced_per_join": 3,
-        "filtered": "75.00",
+        "rows_examined_per_scan": 2,
+        "rows_produced_per_join": 1,
+        "filtered": "50.00",
         "cost_info": {
-          "read_cost": "2.65",
-          "eval_cost": "0.30",
-          "prefix_cost": "2.95",
-          "data_read_per_join": "48"
+          "read_cost": "2.62",
+          "eval_cost": "0.10",
+          "prefix_cost": "2.73",
+          "data_read_per_join": "16"
         },
         "used_columns": [
           "placed_at",
@@ -885,7 +883,7 @@
           "query_block": {
             "select_id": 2,
             "cost_info": {
-              "query_cost": "5.92"
+              "query_cost": "4.25"
             },
             "ordering_operation": {
               "using_filesort": true,
@@ -908,7 +906,7 @@
                   }
                 ],
                 "cost_info": {
-                  "sort_cost": "4.17"
+                  "sort_cost": "2.50"
                 },
                 "table": {
                   "table_name": "orders",
@@ -925,13 +923,13 @@
                     "const"
                   ],
                   "rows_examined_per_scan": 5,
-                  "rows_produced_per_join": 4,
-                  "filtered": "83.33",
+                  "rows_produced_per_join": 2,
+                  "filtered": "50.00",
                   "cost_info": {
                     "read_cost": "1.25",
-                    "eval_cost": "0.42",
+                    "eval_cost": "0.25",
                     "prefix_cost": "1.75",
-                    "data_read_per_join": "299"
+                    "data_read_per_join": "180"
                   },
                   "used_columns": [
                     "order_id",
@@ -939,7 +937,7 @@
                     "status",
                     "placed_at"
                   ],
-                  "attached_condition": "(`ecommerce_part3`.`orders`.`status` <> 'cancelled')"
+                  "attached_condition": "(`ecommerce`.`orders`.`status` in ('paid','label_created','in_transit','delivered'))"
                 }
               }
             }

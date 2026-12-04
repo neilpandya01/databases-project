@@ -388,7 +388,7 @@ Sample results:
 | 5174 | Mixing Bowl 1119 | N/A | white | 0 |
 | 5219 | Sweater 1148 | small | black | 0 |
 
-We also test the MySQL-only version to compare the performance. All variants in our test dataset are active, so both versions can be compared using this dataset.
+We also test the MySQL-only version to compare the performance.
 
 **MySQL-only query:**
 
@@ -397,7 +397,7 @@ SELECT pv.variant_id, pv.product_id, p.name product_name,
        pv.sku, pv.size, pv.color, pv.quantity_available
 FROM product_variants pv
 INNER JOIN products p ON pv.product_id = p.product_id
-WHERE pv.is_active AND pv.quantity_available < 5
+WHERE pv.quantity_available < 5
 ORDER BY pv.quantity_available, pv.product_id, pv.variant_id;
 ```
 
@@ -680,7 +680,7 @@ Query file `queries/q09_sarah_returns/query.sql`.
 
 ### Task 10 - Average time between Sarah's purchases
 
-The window function finds the previous purchase date. Sarah's five orders give four gaps, which average 69.5 days.
+The query excludes pending and cancelled orders. The window function finds the previous purchase date. Sarah's five purchases give four gaps, which average 69.5 days.
 
 ```sql
 SET @sarah_id = (SELECT user_id FROM users WHERE first_name = 'Sarah' ORDER BY user_id LIMIT 1);
@@ -688,7 +688,8 @@ SET @sarah_id = (SELECT user_id FROM users WHERE first_name = 'Sarah' ORDER BY u
 WITH gaps AS (
     SELECT placed_at, LAG(placed_at) OVER (ORDER BY placed_at) prev_placed_at
     FROM orders
-    WHERE user_id = @sarah_id AND status <> 'cancelled'
+    WHERE user_id = @sarah_id
+    AND status IN ('paid', 'label_created', 'in_transit', 'delivered')
     ORDER BY placed_at
 )
 SELECT COUNT(prev_placed_at) gap_count, AVG(DATEDIFF(placed_at, prev_placed_at)) avg_days_between_purchases
@@ -871,7 +872,7 @@ All times in the following table are in milliseconds.
 | 1 | MySQL + MongoDB | 50.439 | 44.530 | 48.619 | 48.619 | 3,803 |
 | 2 | MySQL + Redis | 3.747 | 2.648 | 3.575 | 3.575 | 5 |
 | 3 | MySQL + Redis | 88.060 | 83.373 | 94.485 | 88.060 | 647 |
-| 3 (SQL baseline) | MySQL | 8.811 | 8.822 | 7.908 | 8.811 | 647 |
+| 3 (SQL baseline) | MySQL | 8.168 | 6.369 | 4.543 | 6.369 | 647 |
 | 5 | MySQL + MongoDB | 180.531 | 158.759 | 162.222 | 162.222 | 5,000 |
 | 6 | MongoDB | 2.563 | 1.446 | 1.939 | 1.939 | 6 |
 
@@ -897,7 +898,7 @@ The Redis version reads all 7,535 variants from MySQL and uses MGET to read thei
 
 The MySQL-only version uses the `ix_variants_available` index to find low-stock variants.
 
-Both versions return 647 rows, and their first five results are the same.
+Both versions return 647 rows, and all results are the same.
 
 **Task 5**
 
@@ -917,7 +918,7 @@ All five MongoDB and Redis queries meet the two-second performance target.
 
 Task 5 takes the most time because it counts view events across all products. However, its compound index allows MongoDB to count the events without reading the full documents.
 
-The MySQL-only version of Task 3 is about ten times faster than the Redis version.
+The MySQL-only version of Task 3 is about fourteen times faster than the Redis version.
 
 The Redis version needs to read all variants from MySQL, read stock values from Redis, and filter the results in Python.
 
@@ -935,7 +936,7 @@ Execution plans: `perf/explain/mongo_redis.json`
 
 ### MySQL and Neo4j performance tests
 
-The runs below used MySQL 8.0.44 and Neo4j 5.20.0 Community Edition on macOS. Both stores used the dataset above. Each timing includes query execution and retrieval of all results. The plans were collected separately using MySQL `EXPLAIN FORMAT=JSON` and Neo4j `PROFILE`.
+The original tests used MySQL 8.0.44 and Neo4j 5.20.0 Community Edition on macOS. After updating Tasks 3 and 10, we tested both SQL queries again on Windows with MySQL 8.4.11. All tests used the same dataset. Each timing includes query execution and retrieval of all results. The plans were collected separately using MySQL `EXPLAIN FORMAT=JSON` and Neo4j `PROFILE`.
 
 | Task | Database | Run 1 (ms) | Run 2 (ms) | Run 3 (ms) | Median (ms) | Rows |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -943,7 +944,7 @@ The runs below used MySQL 8.0.44 and Neo4j 5.20.0 Community Edition on macOS. Bo
 | 7 | MySQL | 7.391 | 6.226 | 6.217 | 6.226 | 1,667 |
 | 8 | MySQL | 0.652 | 0.518 | 0.475 | 0.518 | 8 |
 | 9 | MySQL | 6.473 | 5.374 | 5.281 | 5.374 | 1 |
-| 10 | MySQL | 0.433 | 0.303 | 0.300 | 0.303 | 1 |
+| 10 | MySQL | 1.362 | 0.570 | 1.093 | 1.093 | 1 |
 | 11 | MySQL | 14.417 | 13.681 | 8.290 | 13.681 | 1 |
 | 12 | Neo4j | 496.682 | 141.139 | 132.592 | 141.139 | 3 |
 | 13 | MySQL | 70.111 | 68.959 | 69.778 | 69.778 | 10,000 |

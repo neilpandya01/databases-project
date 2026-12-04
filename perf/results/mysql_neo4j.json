@@ -32,11 +32,11 @@
   "tasks": {
     "q03_low_stock_variants": {
       "seconds": [
-        0.003786,
-        0.002759,
-        0.002673
+        0.005188,
+        0.004104,
+        0.003897
       ],
-      "median_seconds": 0.002759,
+      "median_seconds": 0.004104,
       "row_count": 647,
       "sample_rows": [
         {
@@ -86,7 +86,11 @@
         }
       ],
       "store": "mysql",
-      "scope": "SQL baseline"
+      "scope": "SQL baseline",
+      "test_environment": {
+        "os": "Windows",
+        "mysql": "8.4.11"
+      }
     },
     "q04_fashion_blue_or_large": {
       "seconds": [
@@ -303,11 +307,11 @@
     },
     "q10_avg_days_between_purchases": {
       "seconds": [
-        0.000433,
-        0.000303,
-        0.0003
+        0.001362,
+        0.00057,
+        0.001093
       ],
-      "median_seconds": 0.000303,
+      "median_seconds": 0.001093,
       "row_count": 1,
       "sample_rows": [
         {
@@ -315,7 +319,11 @@
           "avg_days_between_purchases": "69.5000"
         }
       ],
-      "store": "mysql"
+      "store": "mysql",
+      "test_environment": {
+        "os": "Windows",
+        "mysql": "8.4.11"
+      }
     },
     "q11_cart_abandonment": {
       "seconds": [

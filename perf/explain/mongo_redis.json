@@ -5569,12 +5569,12 @@
       "query_block": {
         "select_id": 1,
         "cost_info": {
-          "query_cost": "1077.51"
+          "query_cost": "1164.86"
         },
         "ordering_operation": {
           "using_filesort": true,
           "cost_info": {
-            "sort_cost": "582.30"
+            "sort_cost": "647.00"
           },
           "nested_loop": [
             {
@@ -5591,14 +5591,14 @@
                 ],
                 "key_length": "5",
                 "rows_examined_per_scan": 647,
-                "rows_produced_per_join": 582,
-                "filtered": "90.00",
+                "rows_produced_per_join": 647,
+                "filtered": "100.00",
                 "index_condition": "(`ecommerce`.`pv`.`quantity_available` < 5)",
                 "cost_info": {
-                  "read_cost": "233.18",
-                  "eval_cost": "58.23",
+                  "read_cost": "226.71",
+                  "eval_cost": "64.70",
                   "prefix_cost": "291.41",
-                  "data_read_per_join": "309K"
+                  "data_read_per_join": "343K"
                 },
                 "used_columns": [
                   "variant_id",
@@ -5606,10 +5606,8 @@
                   "sku",
                   "size",
                   "color",
-                  "quantity_available",
-                  "is_active"
-                ],
-                "attached_condition": "(0 <> `ecommerce`.`pv`.`is_active`)"
+                  "quantity_available"
+                ]
               }
             },
             {
@@ -5628,13 +5626,13 @@
                   "ecommerce.pv.product_id"
                 ],
                 "rows_examined_per_scan": 1,
-                "rows_produced_per_join": 582,
+                "rows_produced_per_join": 647,
                 "filtered": "100.00",
                 "cost_info": {
-                  "read_cost": "145.57",
-                  "eval_cost": "58.23",
-                  "prefix_cost": "495.21",
-                  "data_read_per_join": "827K"
+                  "read_cost": "161.75",
+                  "eval_cost": "64.70",
+                  "prefix_cost": "517.86",
+                  "data_read_per_join": "919K"
                 },
                 "used_columns": [
                   "product_id",
