@@ -2805,14 +2805,14 @@
       "executionStats": {
         "executionSuccess": true,
         "nReturned": 1268,
-        "executionTimeMillis": 5,
+        "executionTimeMillis": 4,
         "totalKeysExamined": 2225,
         "totalDocsExamined": 1268,
         "executionStages": {
           "isCached": false,
           "stage": "PROJECTION_SIMPLE",
           "nReturned": 1268,
-          "executionTimeMillisEstimate": 2,
+          "executionTimeMillisEstimate": 0,
           "works": 2225,
           "advanced": 1268,
           "needTime": 956,
@@ -2826,7 +2826,7 @@
           "inputStage": {
             "stage": "FETCH",
             "nReturned": 1268,
-            "executionTimeMillisEstimate": 2,
+            "executionTimeMillisEstimate": 0,
             "works": 2225,
             "advanced": 1268,
             "needTime": 956,
@@ -2839,7 +2839,7 @@
             "inputStage": {
               "stage": "IXSCAN",
               "nReturned": 1268,
-              "executionTimeMillisEstimate": 2,
+              "executionTimeMillisEstimate": 0,
               "works": 2225,
               "advanced": 1268,
               "needTime": 956,
@@ -5491,12 +5491,12 @@
       "query_block": {
         "select_id": 1,
         "cost_info": {
-          "query_cost": "9652.68"
+          "query_cost": "10641.15"
         },
         "ordering_operation": {
           "using_filesort": true,
           "cost_info": {
-            "sort_cost": "6589.80"
+            "sort_cost": "7322.00"
           },
           "nested_loop": [
             {
@@ -5507,11 +5507,11 @@
                   "uq_variants_product_size_color"
                 ],
                 "rows_examined_per_scan": 7322,
-                "rows_produced_per_join": 6589,
-                "filtered": "90.00",
+                "rows_produced_per_join": 7322,
+                "filtered": "100.00",
                 "cost_info": {
-                  "read_cost": "97.47",
-                  "eval_cost": "658.98",
+                  "read_cost": "24.25",
+                  "eval_cost": "732.20",
                   "prefix_cost": "756.45",
                   "data_read_per_join": "3M"
                 },
@@ -5520,10 +5520,8 @@
                   "product_id",
                   "sku",
                   "size",
-                  "color",
-                  "is_active"
-                ],
-                "attached_condition": "(0 <> `ecommerce`.`pv`.`is_active`)"
+                  "color"
+                ]
               }
             },
             {
@@ -5542,13 +5540,13 @@
                   "ecommerce.pv.product_id"
                 ],
                 "rows_examined_per_scan": 1,
-                "rows_produced_per_join": 6589,
+                "rows_produced_per_join": 7322,
                 "filtered": "100.00",
                 "cost_info": {
-                  "read_cost": "1647.45",
-                  "eval_cost": "658.98",
-                  "prefix_cost": "3062.88",
-                  "data_read_per_join": "9M"
+                  "read_cost": "1830.50",
+                  "eval_cost": "732.20",
+                  "prefix_cost": "3319.15",
+                  "data_read_per_join": "10M"
                 },
                 "used_columns": [
                   "product_id",
@@ -5753,18 +5751,18 @@
       "executionStats": {
         "executionSuccess": true,
         "nReturned": 5000,
-        "executionTimeMillis": 116,
+        "executionTimeMillis": 133,
         "totalKeysExamined": 201758,
         "totalDocsExamined": 0,
         "executionStages": {
           "stage": "project",
           "planNodeId": 3,
           "nReturned": 5000,
-          "executionTimeMillisEstimate": 108,
+          "executionTimeMillisEstimate": 126,
           "opens": 1,
           "closes": 1,
-          "saveState": 7,
-          "restoreState": 7,
+          "saveState": 8,
+          "restoreState": 8,
           "isEOF": 1,
           "projections": {
             "7": "newBsonObj(\"_id\", s4, \"view_count\", s6) "
@@ -5773,11 +5771,11 @@
             "stage": "project",
             "planNodeId": 3,
             "nReturned": 5000,
-            "executionTimeMillisEstimate": 108,
+            "executionTimeMillisEstimate": 126,
             "opens": 1,
             "closes": 1,
-            "saveState": 7,
-            "restoreState": 7,
+            "saveState": 8,
+            "restoreState": 8,
             "isEOF": 1,
             "projections": {
               "6": "(convert ( s5, int32) ?: s5) "
@@ -5786,11 +5784,11 @@
               "stage": "group",
               "planNodeId": 3,
               "nReturned": 5000,
-              "executionTimeMillisEstimate": 108,
+              "executionTimeMillisEstimate": 126,
               "opens": 1,
               "closes": 1,
-              "saveState": 7,
-              "restoreState": 7,
+              "saveState": 8,
+              "restoreState": 8,
               "isEOF": 1,
               "groupBySlots": [
                 4
@@ -5813,11 +5811,11 @@
                 "stage": "project",
                 "planNodeId": 3,
                 "nReturned": 201758,
-                "executionTimeMillisEstimate": 80,
+                "executionTimeMillisEstimate": 105,
                 "opens": 1,
                 "closes": 1,
-                "saveState": 7,
-                "restoreState": 7,
+                "saveState": 8,
+                "restoreState": 8,
                 "isEOF": 1,
                 "projections": {
                   "4": "(s1 ?: null) "
@@ -5826,11 +5824,11 @@
                   "stage": "ixseek",
                   "planNodeId": 1,
                   "nReturned": 201758,
-                  "executionTimeMillisEstimate": 69,
+                  "executionTimeMillisEstimate": 94,
                   "opens": 1,
                   "closes": 1,
-                  "saveState": 7,
-                  "restoreState": 7,
+                  "saveState": 8,
+                  "restoreState": 8,
                   "isEOF": 1,
                   "indexName": "event_type_1_product_id_1",
                   "keysExamined": 201758,
@@ -6141,7 +6139,7 @@
             }
           },
           "nReturned": 8,
-          "executionTimeMillisEstimate": 1
+          "executionTimeMillisEstimate": 0
         },
         {
           "$project": {
@@ -6197,7 +6195,7 @@
             }
           },
           "nReturned": 8,
-          "executionTimeMillisEstimate": 1
+          "executionTimeMillisEstimate": 0
         },
         {
           "$group": {
@@ -6302,7 +6300,7 @@
           "numBytesSpilledEstimate": 0,
           "spilledRecords": 0,
           "nReturned": 6,
-          "executionTimeMillisEstimate": 1
+          "executionTimeMillisEstimate": 0
         },
         {
           "$project": {
@@ -6315,7 +6313,7 @@
             "_id": false
           },
           "nReturned": 6,
-          "executionTimeMillisEstimate": 1
+          "executionTimeMillisEstimate": 0
         },
         {
           "$sort": {
@@ -6329,7 +6327,7 @@
           "spills": 0,
           "spilledDataStorageSize": 0,
           "nReturned": 6,
-          "executionTimeMillisEstimate": 1
+          "executionTimeMillisEstimate": 0
         }
       ],
       "queryShapeHash": "7FBAB70BCA27424E0EB31AEAA4C5484A39D03A5C4D683E03FD688E78A7B002D1",

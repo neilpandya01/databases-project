@@ -347,7 +347,7 @@ Code: `queries/q02_recent_views/`
 
 ### Task 3 - Low-stock variants (Redis version)
 
-We first read all active product variants from MySQL.
+We first read all product variants from MySQL.
 
 We use MGET in Redis to read their available stock. Python selects the variants with less than five units available and sorts them by stock quantity, product ID, and variant ID.
 
@@ -360,7 +360,6 @@ SELECT pv.variant_id, pv.product_id,
 FROM product_variants pv
 INNER JOIN products p
     ON pv.product_id = p.product_id
-WHERE pv.is_active
 ORDER BY pv.product_id, pv.variant_id;
 ```
 
@@ -375,7 +374,7 @@ for variant in variants:
 quantities = redis_client.mget(keys)
 ```
 
-Python reads the stock quantities from Redis and keeps the variants with less than five units.
+Python reads the stock quantities from Redis and keeps the variants with less than five units. If a stock key is missing in Redis, we read its stock quantity from MySQL.
 
 The query returns 647 variants.
 
@@ -389,7 +388,7 @@ Sample results:
 | 5174 | Mixing Bowl 1119 | N/A | white | 0 |
 | 5219 | Sweater 1148 | small | black | 0 |
 
-We also test the MySQL-only version to compare the performance.
+We also test the MySQL-only version to compare the performance. All variants in our test dataset are active, so both versions can be compared using this dataset.
 
 **MySQL-only query:**
 
@@ -869,12 +868,12 @@ All times in the following table are in milliseconds.
 
 | Task | Database | Run 1 | Run 2 | Run 3 | Median | Rows |
 |---|---|---:|---:|---:|---:|---:|
-| 1 | MySQL + MongoDB | 39.241 | 38.521 | 36.664 | 38.521 | 3,803 |
-| 2 | MySQL + Redis | 2.150 | 2.694 | 1.317 | 2.150 | 5 |
-| 3 | MySQL + Redis | 61.291 | 53.734 | 65.915 | 61.291 | 647 |
-| 3 (SQL baseline) | MySQL | 6.127 | 5.975 | 6.403 | 6.127 | 647 |
-| 5 | MySQL + MongoDB | 137.305 | 152.039 | 116.061 | 137.305 | 5,000 |
-| 6 | MongoDB | 1.390 | 0.992 | 1.570 | 1.390 | 6 |
+| 1 | MySQL + MongoDB | 50.439 | 44.530 | 48.619 | 48.619 | 3,803 |
+| 2 | MySQL + Redis | 3.747 | 2.648 | 3.575 | 3.575 | 5 |
+| 3 | MySQL + Redis | 88.060 | 83.373 | 94.485 | 88.060 | 647 |
+| 3 (SQL baseline) | MySQL | 8.811 | 8.822 | 7.908 | 8.811 | 647 |
+| 5 | MySQL + MongoDB | 180.531 | 158.759 | 162.222 | 162.222 | 5,000 |
+| 6 | MongoDB | 2.563 | 1.446 | 1.939 | 1.939 | 6 |
 
 All tested queries finished within two seconds.
 
@@ -894,7 +893,7 @@ Sarah's Sorted Set contains 21 members. MySQL uses the primary key index to find
 
 **Task 3**
 
-The Redis version reads 7,535 active variants from MySQL and uses MGET to read their stock quantities.
+The Redis version reads all 7,535 variants from MySQL and uses MGET to read their stock quantities.
 
 The MySQL-only version uses the `ix_variants_available` index to find low-stock variants.
 
@@ -920,7 +919,7 @@ Task 5 takes the most time because it counts view events across all products. Ho
 
 The MySQL-only version of Task 3 is about ten times faster than the Redis version.
 
-The Redis version needs to read all active variants from MySQL, read stock values from Redis, and filter the results in Python.
+The Redis version needs to read all variants from MySQL, read stock values from Redis, and filter the results in Python.
 
 The MySQL version can filter low-stock variants directly using an index.
 

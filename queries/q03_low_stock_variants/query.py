@@ -10,7 +10,6 @@ SQL = """
     FROM product_variants pv
     INNER JOIN products p
         ON pv.product_id = p.product_id
-    WHERE pv.is_active
     ORDER BY pv.product_id, pv.variant_id
 """
 
@@ -34,10 +33,19 @@ def query_q3(mysql, redis_client):
     results = []
 
     for i in range(len(variants)):
-        quantity = int(quantities[i])
+        variant = variants[i]
+
+        if quantities[i] is None:
+            with mysql.cursor() as cursor:
+                cursor.execute(
+                    "SELECT quantity_available FROM product_variants WHERE variant_id = %s",
+                    (variant["variant_id"],),
+                )
+                quantity = cursor.fetchone()["quantity_available"]
+        else:
+            quantity = int(quantities[i])
 
         if quantity < 5:
-            variant = variants[i]
             variant["quantity_available"] = quantity
             results.append(variant)
 

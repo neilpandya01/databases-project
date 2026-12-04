@@ -89,11 +89,15 @@ def collect_plans(mysql, mongo, redis_client, user_id, end):
     for row in rows:
         product_ids.append(row["product_id"])
 
-    placeholders = ", ".join(["%s"] * len(product_ids))
-    sql = Q2_SQL.format(placeholders=placeholders)
+    mysql_plan = None
+
+    if product_ids:
+        placeholders = ", ".join(["%s"] * len(product_ids))
+        sql = Q2_SQL.format(placeholders=placeholders)
+        mysql_plan = explain_mysql(mysql, sql, product_ids)
 
     plans["q02_recent_views"] = {
-        "mysql": explain_mysql(mysql, sql, product_ids),
+        "mysql": mysql_plan,
         "redis": {
             "command": "ZREVRANGEBYSCORE",
             "sorted_set_members": redis_client.zcard(
