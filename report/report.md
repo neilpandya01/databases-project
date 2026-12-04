@@ -206,7 +206,7 @@ Search time-of-day buckets (night, morning, afternoon, evening) are computed usi
 - **Category hierarchy**: all products under "fashion" at any depth, without recursive CTEs.
 - **Shortest path and centrality**: how two products or users connect, and which products link many shoppers.
 
-Join cost grows with each hop and table size. Traversal cost depends only on the neighborhood visited.
+Join cost grows with each hop and table size. Task 12 starts with an indexed category lookup, then follows relationships to matching orders and products.
 
 ### Graph model and implementation
 
