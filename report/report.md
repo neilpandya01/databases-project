@@ -2,9 +2,15 @@
 
 Team: Qiran Kong, Aryan Rao, Neil Pandya
 
----
+## Group contributions
 
-An equivalent PDF version will be submitted via Canvas.
+| Student | Contribution |
+|---|---|
+| Qiran Kong | Designed the Redis key structures and the MongoDB schema and DDL. Wrote the MongoDB data generator and validator, and the MongoDB and Redis loaders. Wrote the Part 2 queries that use MongoDB and Redis (Tasks 1, 2, 3, 5 and 6). Ran the Part 3 performance tests and collected the execution plans for MongoDB and Redis. |
+| Neil Pandya | Designed the MySQL schema, DDL and ERD, and answered the Part 1 design questions. Wrote the Part 2 queries that use only MySQL (Tasks 4, 7, 8, 9, 10, 11 and 13). Formatted the report and the repository to match the project requirements. |
+| Aryan Rao | Designed the Neo4j graph schema and DDL, and wrote the Task 12 Cypher query. Wrote the MySQL data generator and the MySQL and Neo4j loaders. Ran the Part 3 performance tests and collected the execution plans for MySQL and Neo4j. |
+
+---
 
 ## 1. Choosing a database for each feature
 
@@ -964,4 +970,47 @@ All eight tasks met the two-second target. Task 12 had the highest median in thi
 | 12 | Neo4j starts with a unique index seek on `Category.name`, expands the category and order relationships, then aggregates distinct orders and returns the top three products. |
 | 13 | MySQL walks the users' primary index and looks up their orders through `ix_orders_user_placed`. |
 
-The benchmark files include all three runs, sample rows, and the full plans. [Timing results](../perf/results/mysql_neo4j.json) · [Execution plans](../perf/explain/mysql_neo4j.json)
+The benchmark files include all three runs, sample rows, and the full plans.
+
+Full timing results: `perf/results/mysql_neo4j.json`
+
+Execution plans: `perf/explain/mysql_neo4j.json`
+
+
+## 13. Citations
+
+### Neo4j graph schema
+
+- **Source** — [Neo4j Cypher Manual, Create constraints](https://neo4j.com/docs/cypher-manual/5/constraints/create-constraints/).
+  - **Summary** — Neo4j supports property uniqueness constraints on nodes and relationships, and these constraints have backing indexes.
+  - **Adaptation** — The graph applies uniqueness to shared MySQL IDs, category names, and order-line IDs using syntax compatible with Neo4j 5.20 Community Edition.
+
+### MongoDB execution plans
+
+- **Source:** [MongoDB Explain Results](https://www.mongodb.com/docs/v8.0/reference/explain-results/).
+- **Summary:** MongoDB explain results show the indexes used and the number of keys and documents examined.
+- **Reflection:** I used explain results to check our MongoDB indexes. Task 5 examined 201,758 index entries without reading any full documents.
+
+### Redis sorted sets
+
+- **Source:** [Redis ZREVRANGEBYSCORE](https://redis.io/docs/latest/commands/zrevrangebyscore/).
+- **Summary:** This command returns sorted set members within a score range, from the highest score to the lowest score.
+- **Reflection:** I used product IDs as members and viewing times as scores to find Sarah's five most recently viewed products.
+
+### Redis MGET
+
+- **Source:** [Redis MGET](https://redis.io/docs/latest/commands/mget/).
+- **Summary:** MGET reads multiple keys in one command.
+- **Reflection:** I used MGET to read stock quantities in Task 3. The MySQL version was faster because it could use an index to find low-stock variants directly. I kept both versions to compare their performance.
+
+### MySQL execution plans
+
+- **Source:** [MySQL EXPLAIN Output Format](https://dev.mysql.com/doc/refman/8.4/en/explain-output.html).
+- **Summary:** EXPLAIN shows how MySQL reads tables and uses indexes.
+- **Reflection:** I used EXPLAIN to understand the performance difference between the MySQL and Redis versions of Task 3.
+
+### Claude (generative AI)
+
+- **Source:** [Claude](https://claude.ai), Anthropic's AI assistant, used by all three team members.
+- **Summary:** We asked Claude for structural code and repetitive tasks, such as boilerplate for loaders and scripts, formatting, and drafting documentation. It also answered questions about syntax and tools.
+- **Reflection:** We agreed with Claude's output for routine code and formatting. We made the design choices ourselves, including the database for each feature, the schemas, and the query logic. One team member reviewed all generated code and diagrams before submission, and we changed or rejected suggestions that did not fit our design.
