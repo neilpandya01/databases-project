@@ -1,0 +1,5 @@
+variant_id,product_id,sku,size,color,quantity_available,is_active
+5001,1001,DRESS-M-BLUE,medium,blue,4,1
+5002,1001,DRESS-L-WHITE,large,white,9,1
+5003,1002,HEADPHONES-BLACK,,black,3,1
+5004,1003,VASE-CREAM,,cream,12,1

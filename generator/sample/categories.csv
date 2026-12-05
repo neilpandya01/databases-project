@@ -1,0 +1,5 @@
+category_id,parent_category_id,name
+10,,fashion
+20,,electronics
+21,20,headphones
+30,,home décor

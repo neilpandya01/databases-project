@@ -1,0 +1,387 @@
+{
+  "dataset": {
+    "as_of_utc": "2026-12-02T21:50:14Z",
+    "start_utc": "2025-12-02T21:50:14Z",
+    "seed": 42,
+    "sarah_user_id": 1,
+    "mysql_counts": {
+      "users": 10000,
+      "addresses": 10000,
+      "user_addresses": 10000,
+      "payment_methods": 10000,
+      "categories": 8,
+      "products": 5000,
+      "product_variants": 7535,
+      "shipping_options": 3,
+      "return_shipping_options": 1,
+      "carts": 106667,
+      "cart_items": 254480,
+      "orders": 100000,
+      "order_items": 246116,
+      "payments": 100000,
+      "shipments": 97834,
+      "returns": 5180,
+      "return_items": 5180,
+      "refunds": 5180
+    }
+  },
+  "versions": {
+    "mysql": "8.4.11",
+    "mongodb": "8.0.38",
+    "redis": "8.10.3"
+  },
+  "tasks": {
+    "q01_fashion_products": {
+      "seconds": [
+        0.05043870001100004,
+        0.04453049995936453,
+        0.048619400011375546
+      ],
+      "median_seconds": 0.048619400011375546,
+      "row_count": 3803,
+      "sample_rows": [
+        {
+          "product_id": 1001,
+          "product_name": "Summer Dress",
+          "brand": "Evergreen",
+          "category": "fashion",
+          "variant_id": 5001,
+          "size": "medium",
+          "color": "blue",
+          "attributes": {
+            "material": "polyester",
+            "care_instructions": "machine wash",
+            "fit": "slim",
+            "pattern": "floral",
+            "season": "summer",
+            "stretchable": false,
+            "sleeve_length": "sleeveless",
+            "neckline": "round neck"
+          }
+        },
+        {
+          "product_id": 1001,
+          "product_name": "Summer Dress",
+          "brand": "Evergreen",
+          "category": "fashion",
+          "variant_id": 5002,
+          "size": "large",
+          "color": "white",
+          "attributes": {
+            "material": "polyester",
+            "care_instructions": "machine wash",
+            "fit": "slim",
+            "pattern": "floral",
+            "season": "summer",
+            "stretchable": false,
+            "sleeve_length": "sleeveless",
+            "neckline": "round neck"
+          }
+        },
+        {
+          "product_id": 1005,
+          "product_name": "Dress 1005",
+          "brand": "Evergreen",
+          "category": "fashion",
+          "variant_id": 5006,
+          "size": "small",
+          "color": "black",
+          "attributes": {
+            "material": "polyester",
+            "care_instructions": "hand wash",
+            "fit": "regular",
+            "pattern": "striped",
+            "season": "summer",
+            "stretchable": true,
+            "sleeve_length": "sleeveless",
+            "neckline": "V-neck"
+          }
+        },
+        {
+          "product_id": 1005,
+          "product_name": "Dress 1005",
+          "brand": "Evergreen",
+          "category": "fashion",
+          "variant_id": 5007,
+          "size": "medium",
+          "color": "blue",
+          "attributes": {
+            "material": "polyester",
+            "care_instructions": "hand wash",
+            "fit": "regular",
+            "pattern": "striped",
+            "season": "summer",
+            "stretchable": true,
+            "sleeve_length": "sleeveless",
+            "neckline": "V-neck"
+          }
+        },
+        {
+          "product_id": 1005,
+          "product_name": "Dress 1005",
+          "brand": "Evergreen",
+          "category": "fashion",
+          "variant_id": 5008,
+          "size": "large",
+          "color": "white",
+          "attributes": {
+            "material": "polyester",
+            "care_instructions": "hand wash",
+            "fit": "regular",
+            "pattern": "striped",
+            "season": "summer",
+            "stretchable": true,
+            "sleeve_length": "sleeveless",
+            "neckline": "V-neck"
+          }
+        }
+      ],
+      "store": "mysql + mongodb"
+    },
+    "q02_recent_views": {
+      "seconds": [
+        0.003747300012037158,
+        0.0026476000202819705,
+        0.0035746999783441424
+      ],
+      "median_seconds": 0.0035746999783441424,
+      "row_count": 5,
+      "sample_rows": [
+        {
+          "product_id": 1002,
+          "product_name": "Wireless Headphones",
+          "brand": "Fieldwork",
+          "last_viewed": "2026-12-01T20:00:12+00:00"
+        },
+        {
+          "product_id": 1020,
+          "product_name": "Raincoat 1020",
+          "brand": "Fieldwork",
+          "last_viewed": "2026-11-29T14:00:12+00:00"
+        },
+        {
+          "product_id": 1073,
+          "product_name": "Earbuds 1073",
+          "brand": "Fieldwork",
+          "last_viewed": "2026-11-22T02:00:12+00:00"
+        },
+        {
+          "product_id": 1008,
+          "product_name": "Studio Headphones 1008",
+          "brand": "Fieldwork",
+          "last_viewed": "2026-11-18T20:00:12+00:00"
+        },
+        {
+          "product_id": 1003,
+          "product_name": "Ceramic Vase",
+          "brand": "Fieldwork",
+          "last_viewed": "2026-11-12T14:00:12+00:00"
+        }
+      ],
+      "store": "mysql + redis"
+    },
+    "q03_low_stock_variants": {
+      "seconds": [
+        0.08805959997698665,
+        0.08337340003345162,
+        0.09448510000947863
+      ],
+      "median_seconds": 0.08805959997698665,
+      "row_count": 647,
+      "sample_rows": [
+        {
+          "variant_id": 5044,
+          "product_id": 1029,
+          "product_name": "Tee 1029",
+          "sku": "SKU-1029-3",
+          "size": "large",
+          "color": "white",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5072,
+          "product_id": 1046,
+          "product_name": "Sweater 1046",
+          "sku": "SKU-1046-2",
+          "size": "medium",
+          "color": "blue",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5162,
+          "product_id": 1109,
+          "product_name": "Skillet 1109",
+          "sku": "SKU-1109-1",
+          "size": "",
+          "color": "black",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5174,
+          "product_id": 1119,
+          "product_name": "Mixing Bowl 1119",
+          "sku": "SKU-1119-1",
+          "size": "",
+          "color": "white",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5219,
+          "product_id": 1148,
+          "product_name": "Sweater 1148",
+          "sku": "SKU-1148-1",
+          "size": "small",
+          "color": "black",
+          "quantity_available": 0
+        }
+      ],
+      "store": "mysql + redis"
+    },
+    "q03_low_stock_variants_sql_baseline": {
+      "seconds": [
+        0.008168300031684339,
+        0.006369399954564869,
+        0.0045427000150084496
+      ],
+      "median_seconds": 0.006369399954564869,
+      "row_count": 647,
+      "sample_rows": [
+        {
+          "variant_id": 5044,
+          "product_id": 1029,
+          "product_name": "Tee 1029",
+          "sku": "SKU-1029-3",
+          "size": "large",
+          "color": "white",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5072,
+          "product_id": 1046,
+          "product_name": "Sweater 1046",
+          "sku": "SKU-1046-2",
+          "size": "medium",
+          "color": "blue",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5162,
+          "product_id": 1109,
+          "product_name": "Skillet 1109",
+          "sku": "SKU-1109-1",
+          "size": "",
+          "color": "black",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5174,
+          "product_id": 1119,
+          "product_name": "Mixing Bowl 1119",
+          "sku": "SKU-1119-1",
+          "size": "",
+          "color": "white",
+          "quantity_available": 0
+        },
+        {
+          "variant_id": 5219,
+          "product_id": 1148,
+          "product_name": "Sweater 1148",
+          "sku": "SKU-1148-1",
+          "size": "small",
+          "color": "black",
+          "quantity_available": 0
+        }
+      ],
+      "store": "mysql"
+    },
+    "q05_page_view_counts": {
+      "seconds": [
+        0.1805305000161752,
+        0.15875940001569688,
+        0.16222210007254034
+      ],
+      "median_seconds": 0.16222210007254034,
+      "row_count": 5000,
+      "sample_rows": [
+        {
+          "product_id": 5652,
+          "product_name": "Wireless Headphones 5652",
+          "view_count": 70
+        },
+        {
+          "product_id": 5108,
+          "product_name": "Skillet 5108",
+          "view_count": 66
+        },
+        {
+          "product_id": 4273,
+          "product_name": "Yoga Mat 4273",
+          "view_count": 65
+        },
+        {
+          "product_id": 4663,
+          "product_name": "Monitor 4663",
+          "view_count": 64
+        },
+        {
+          "product_id": 5011,
+          "product_name": "Speaker 5011",
+          "view_count": 63
+        }
+      ],
+      "store": "mysql + mongodb"
+    },
+    "q06_search_terms": {
+      "seconds": [
+        0.002563200076110661,
+        0.0014458999503403902,
+        0.0019386999774724245
+      ],
+      "median_seconds": 0.0019386999774724245,
+      "row_count": 6,
+      "sample_rows": [
+        {
+          "frequency": 3,
+          "night": 0,
+          "morning": 0,
+          "afternoon": 2,
+          "evening": 1,
+          "search_term": "headphones"
+        },
+        {
+          "frequency": 1,
+          "night": 0,
+          "morning": 1,
+          "afternoon": 0,
+          "evening": 0,
+          "search_term": "ceramic vase"
+        },
+        {
+          "frequency": 1,
+          "night": 0,
+          "morning": 0,
+          "afternoon": 0,
+          "evening": 1,
+          "search_term": "earbuds"
+        },
+        {
+          "frequency": 1,
+          "night": 0,
+          "morning": 1,
+          "afternoon": 0,
+          "evening": 0,
+          "search_term": "raincoat"
+        },
+        {
+          "frequency": 1,
+          "night": 1,
+          "morning": 0,
+          "afternoon": 0,
+          "evening": 0,
+          "search_term": "summer dress"
+        }
+      ],
+      "store": "mongodb"
+    }
+  }
+}
