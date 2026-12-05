@@ -1,11 +1,5 @@
 # Citations
 
-## Template
-
-- **Source:**
-- **Summary of what I learned:**
-- **Reflection (agree / disagree / adapted):**
-
 ## Neo4j graph schema
 
 - **Source** — [Neo4j Cypher Manual, Create constraints](https://neo4j.com/docs/cypher-manual/5/constraints/create-constraints/).
@@ -35,3 +29,9 @@
 - **Source:** [MySQL EXPLAIN Output Format](https://dev.mysql.com/doc/refman/8.4/en/explain-output.html).
 - **Summary:** EXPLAIN shows how MySQL reads tables and uses indexes.
 - **Reflection:** I used EXPLAIN to understand the performance difference between the MySQL and Redis versions of Task 3.
+
+## Claude (generative AI)
+
+- **Source:** [Claude](https://claude.ai), Anthropic's AI assistant, used by all three team members.
+- **Summary:** We asked Claude for structural code and repetitive tasks, such as boilerplate for loaders and scripts, formatting, and drafting documentation. It also answered questions about syntax and tools.
+- **Reflection:** We agreed with Claude's output for routine code and formatting. We made the design choices ourselves, including the database for each feature, the schemas, and the query logic. One team member reviewed all generated code and diagrams before submission, and we changed or rejected suggestions that did not fit our design.
